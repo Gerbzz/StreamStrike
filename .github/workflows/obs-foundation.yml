@@ -102,6 +102,11 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 120
     steps:
+      - name: Preserve pinned LF blobs and Git symlinks on Windows
+        shell: pwsh
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.symlinks true
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false

@@ -1,0 +1,294 @@
+name: Release Windows x64
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: streamstrike-release-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - name: Preserve pinned LF blobs and Git symlinks on Windows
+        shell: pwsh
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.symlinks true
+
+      - name: Checkout StreamStrike repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Verify Rust and Python toolchains and source contract tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          rustc --version
+          if ($LASTEXITCODE -ne 0) { throw 'Rust compiler is required.' }
+          cargo --version
+          if ($LASTEXITCODE -ne 0) { throw 'Cargo is required.' }
+          python --version
+          if ($LASTEXITCODE -ne 0) { throw 'Python 3 is required.' }
+
+          $meta = Get-Content -LiteralPath 'strike-app.json' -Raw | ConvertFrom-Json
+          if ($meta.id -ne 'streamstrike' -or $meta.binary_name -ne 'StreamStrike.exe') {
+            throw 'Invalid strike-app.json metadata.'
+          }
+
+          python -m unittest tests/test_obs_foundation.py tests/test_obs_capture.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Python source/capture contract tests failed.' }
+
+      - name: Test and build preserved StreamStrike Rust compatibility CLI
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo test --locked --all-targets
+          if ($LASTEXITCODE -ne 0) { throw 'Rust compatibility and scalar parity tests failed.' }
+          cargo build --locked --release --bin streamstrike
+          if ($LASTEXITCODE -ne 0) { throw 'Rust compatibility CLI build failed.' }
+          if (-not (Test-Path -LiteralPath 'target/release/streamstrike.exe' -PathType Leaf)) {
+            throw 'Missing target/release/streamstrike.exe'
+          }
+
+      - name: Checkout official OBS 33.0.3 source and pinned submodules
+        uses: actions/checkout@v4
+        with:
+          repository: obsproject/obs-studio
+          ref: f2aa9ce69caa7239ef26660b5889de4f53d9880e
+          path: foundation/obs-studio
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify pinned OBS 33.0.3 donor and prepare hash-locked StreamStrike source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python tools/obs_foundation.py verify
+          if ($LASTEXITCODE -ne 0) { throw 'OBS 33.0.3 donor verification failed.' }
+          python tools/obs_branding.py prepare
+          if ($LASTEXITCODE -ne 0) { throw 'StreamStrike hash-locked overlay preparation failed.' }
+
+      - name: Build original OBS 33.0.3 Windows x64 donor and provision dependencies
+        uses: ./foundation/obs-studio/.github/actions/build-obs
+        with:
+          workingDirectory: ${{ github.workspace }}/foundation/obs-studio
+          target: x64
+          config: RelWithDebInfo
+
+      - name: Build branded Windows x64 StreamStrike with streamstrike_fader staticlib
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python tools/obs_branding.py build
+          if ($LASTEXITCODE -ne 0) { throw 'StreamStrike Windows branded build failed.' }
+          python tools/obs_branding.py evidence | Set-Content -Path 'foundation/streamstrike-obs/build_x64/evidence.json' -Encoding UTF8
+          if ($LASTEXITCODE -ne 0) { throw 'StreamStrike Windows build receipt verification failed.' }
+
+      - name: Stage StreamStrike-windows-x64.zip, smoke-test binaries, and write build-manifest.json
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $meta = Get-Content -LiteralPath 'strike-app.json' -Raw | ConvertFrom-Json
+          $version = if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $env:GITHUB_REF.Substring('refs/tags/v'.Length)
+          } else {
+            $meta.version
+          }
+
+          $installDir = Join-Path $PWD 'foundation/streamstrike-obs/build_x64/install'
+          $faderLib = Join-Path $PWD 'foundation/streamstrike-obs/build_x64/libobs/streamstrike_fader.lib'
+          $cliSrc = Join-Path $PWD 'target/release/streamstrike.exe'
+
+          if (-not (Test-Path -LiteralPath $faderLib -PathType Leaf)) {
+            throw "Missing MSVC Rust fader archive: $faderLib"
+          }
+          if ((Get-Item -LiteralPath $faderLib).Length -le 0) {
+            throw 'MSVC streamstrike_fader.lib is empty.'
+          }
+
+          $dist = Join-Path $PWD 'dist'
+          $stage = Join-Path $dist 'StreamStrike-windows-x64'
+          if (Test-Path -LiteralPath $dist) { Remove-Item -LiteralPath $dist -Recurse -Force }
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+
+          Copy-Item -Path (Join-Path $installDir '*') -Destination $stage -Recurse -Force
+          Copy-Item -LiteralPath $cliSrc -Destination (Join-Path $stage 'streamstrike-cli.exe') -Force
+          Copy-Item -LiteralPath 'ATTRIBUTION.md' -Destination (Join-Path $stage 'ATTRIBUTION.md') -Force
+          Copy-Item -LiteralPath 'PROJECT.md' -Destination (Join-Path $stage 'PROJECT.md') -Force
+          Copy-Item -LiteralPath 'strike-app.json' -Destination (Join-Path $stage 'strike-app.json') -Force
+
+          # Verify zero upstream OBS auto-updater binaries leaked into the portable bundle.
+          $leakedUpdaters = @(Get-ChildItem -Path $stage -Recurse -File -Filter '*updater*.exe' -ErrorAction SilentlyContinue)
+          if ($leakedUpdaters.Count -gt 0) {
+            throw "Upstream OBS updater binary leaked into bundle: $($leakedUpdaters.FullName -join ', ')"
+          }
+
+          $launcherExe = Join-Path $stage 'StreamStrike.exe'
+          $obsExe = Join-Path $stage 'bin/64bit/obs64.exe'
+          $obsDll = Join-Path $stage 'bin/64bit/obs.dll'
+          $cliExe = Join-Path $stage 'streamstrike-cli.exe'
+          foreach ($req in @($launcherExe, $obsExe, $obsDll, $cliExe, (Join-Path $stage 'COPYING'), (Join-Path $stage 'portable_mode.txt'), (Join-Path $stage 'disable_updater.txt'))) {
+            if (-not (Test-Path -LiteralPath $req -PathType Leaf)) {
+              throw "Missing required packaged file: $req"
+            }
+          }
+
+          # Headless smoke tests for root GUI launcher stub and compatibility CLI.
+          & $launcherExe --streamstrike-launcher-check
+          if ($LASTEXITCODE -ne 0) { throw "StreamStrike.exe launcher check failed with exit code $LASTEXITCODE" }
+          & $cliExe show 'docs/evidence/demo.streamstrike' | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "streamstrike-cli.exe smoke test failed with exit code $LASTEXITCODE" }
+
+          $launcherHash = (Get-FileHash -LiteralPath $launcherExe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $launcherSize = (Get-Item -LiteralPath $launcherExe).Length
+          $obsExeHash = (Get-FileHash -LiteralPath $obsExe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $obsExeSize = (Get-Item -LiteralPath $obsExe).Length
+          $obsDllHash = (Get-FileHash -LiteralPath $obsDll -Algorithm SHA256).Hash.ToLowerInvariant()
+          $obsDllSize = (Get-Item -LiteralPath $obsDll).Length
+          $faderHash = (Get-FileHash -LiteralPath $faderLib -Algorithm SHA256).Hash.ToLowerInvariant()
+          $faderSize = (Get-Item -LiteralPath $faderLib).Length
+          $cliHash = (Get-FileHash -LiteralPath $cliExe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $cliSize = (Get-Item -LiteralPath $cliExe).Length
+
+          $manifest = [ordered]@{
+            id = $meta.id
+            name = $meta.name
+            repo = $meta.repo
+            version = $version
+            channel_version = "$version-streamstrike"
+            commit = $env:GITHUB_SHA
+            license = $meta.license
+            upstream = $meta.upstream
+            upstream_commit = $meta.upstream_commit
+            platform = 'windows-x64'
+            binary_name = 'StreamStrike.exe'
+            sha256 = $launcherHash
+            size_bytes = $launcherSize
+            engine_entrypoint = 'bin/64bit/obs64.exe'
+            engine_sha256 = $obsExeHash
+            libobs_sha256 = $obsDllHash
+            fader_staticlib = 'libobs/streamstrike_fader.lib'
+            fader_staticlib_sha256 = $faderHash
+            fader_staticlib_size_bytes = $faderSize
+            cli_binary_name = 'streamstrike-cli.exe'
+            cli_sha256 = $cliHash
+            config_isolation = [ordered]@{
+              default_appdata = '%APPDATA%\StreamStrike'
+              config_dir_env = 'STREAMSTRIKE_CONFIG_DIR'
+              portable_marker = 'portable_mode.txt'
+            }
+            auto_updater_disabled = $true
+            ui_theme = $meta.ui_theme
+            built_at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            files = @(
+              [ordered]@{
+                path = 'StreamStrike.exe'
+                sha256 = $launcherHash
+                size_bytes = $launcherSize
+              },
+              [ordered]@{
+                path = 'bin/64bit/obs64.exe'
+                sha256 = $obsExeHash
+                size_bytes = $obsExeSize
+              },
+              [ordered]@{
+                path = 'bin/64bit/obs.dll'
+                sha256 = $obsDllHash
+                size_bytes = $obsDllSize
+              },
+              [ordered]@{
+                path = 'streamstrike-cli.exe'
+                sha256 = $cliHash
+                size_bytes = $cliSize
+              }
+            )
+          }
+
+          $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+          $stageManifestPath = Join-Path $stage 'build-manifest.json'
+          [System.IO.File]::WriteAllText($stageManifestPath, ($manifest | ConvertTo-Json -Depth 6) + "`n", $utf8NoBom)
+
+          $zipName = 'StreamStrike-windows-x64.zip'
+          $zipPath = Join-Path $dist $zipName
+          python -c "import sys, zipfile; from pathlib import Path; stage, out = Path(sys.argv[1]), Path(sys.argv[2]); z = zipfile.ZipFile(out, 'w', compression=zipfile.ZIP_DEFLATED); [z.write(p, p.relative_to(stage).as_posix()) for p in sorted(stage.rglob('*')) if p.is_file() and not p.is_symlink()]; z.close()" $stage $zipPath
+          if ($LASTEXITCODE -ne 0) { throw 'POSIX portable ZIP creation failed.' }
+          $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipSize = (Get-Item -LiteralPath $zipPath).Length
+
+          $versionedZipName = "StreamStrike-$version-windows-x64-portable.zip"
+          $versionedZipPath = Join-Path $dist $versionedZipName
+          Copy-Item -LiteralPath $zipPath -Destination $versionedZipPath -Force
+
+          $manifest['portable_zip'] = $zipName
+          $manifest['portable_zip_sha256'] = $zipHash
+          $manifest['portable_zip_size_bytes'] = $zipSize
+          $manifest['versioned_portable_zip'] = $versionedZipName
+
+          $distManifestPath = Join-Path $dist 'build-manifest.json'
+          [System.IO.File]::WriteAllText($distManifestPath, ($manifest | ConvertTo-Json -Depth 6) + "`n", $utf8NoBom)
+
+          [System.IO.File]::WriteAllText(
+            (Join-Path $dist 'StreamStrike-windows-x64.zip.sha256'),
+            "$zipHash  $zipName`n",
+            $utf8NoBom
+          )
+          $manifestHash = (Get-FileHash -LiteralPath $distManifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText(
+            (Join-Path $dist 'SHA256SUMS.txt'),
+            "$zipHash  $zipName`n$zipHash  $versionedZipName`n$manifestHash  build-manifest.json`n",
+            $utf8NoBom
+          )
+
+          "StreamStrike.exe size: {0:N2} KiB (sha256: $launcherHash)" -f ($launcherSize / 1KB)
+          "obs64.exe size: {0:N2} MiB (sha256: $obsExeHash)" -f ($obsExeSize / 1MB)
+          "streamstrike_fader.lib size: {0:N2} MiB (sha256: $faderHash)" -f ($faderSize / 1MB)
+          "ZIP size: {0:N2} MiB (sha256: $zipHash)" -f ($zipSize / 1MB)
+
+      - name: Upload Windows x64 release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StreamStrike-windows-x64
+          path: |
+            dist/StreamStrike-windows-x64.zip
+            dist/StreamStrike-*-windows-x64-portable.zip
+            dist/build-manifest.json
+            dist/StreamStrike-windows-x64.zip.sha256
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-windows-x64
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows x64 release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: StreamStrike-windows-x64
+          path: dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/StreamStrike-windows-x64.zip
+            dist/StreamStrike-*-windows-x64-portable.zip
+            dist/build-manifest.json
+            dist/StreamStrike-windows-x64.zip.sha256
+            dist/SHA256SUMS.txt

@@ -263,17 +263,60 @@ def _cmake_cache_value(cache_text, key):
     return match.group(1).strip() if match else None
 
 
-def _package_windows_portable(source, output, prefix, version, identity):
+def _build_windows_launcher(output, prefix, version, generator=None):
+    launcher_src = ROOT / 'foundation/branding/win-launcher'
+    launcher_build = output / 'build_x64/win-launcher'
+    shutil.rmtree(launcher_build, ignore_errors=True)
+    parts = (version.split('-', 1)[0].split('.') + ['0', '0', '0'])[:3]
+    cfg_args = [
+        'cmake', '-S', str(launcher_src), '-B', str(launcher_build),
+        f'-DSTREAMSTRIKE_VERSION_MAJOR={parts[0]}',
+        f'-DSTREAMSTRIKE_VERSION_MINOR={parts[1]}',
+        f'-DSTREAMSTRIKE_VERSION_PATCH={parts[2]}',
+        f'-DSTREAMSTRIKE_VERSION_STR={version}-streamstrike',
+    ]
+    if generator:
+        cfg_args.extend(['-G', generator])
+        if generator.startswith('Visual Studio'):
+            cfg_args.extend(['-A', 'x64'])
+    subprocess.run(cfg_args, check=True)
+    subprocess.run(['cmake', '--build', str(launcher_build), '--config', 'Release'], check=True)
+    candidates = [
+        launcher_build / 'Release/StreamStrike.exe',
+        launcher_build / 'StreamStrike.exe',
+    ]
+    built = next((c for c in candidates if c.is_file()), None)
+    if built is None:
+        raise ValueError('failed to build native Windows StreamStrike.exe launcher stub')
+    dest = prefix / 'StreamStrike.exe'
+    shutil.copyfile(built, dest)
+    return dest
+
+
+def _stage_windows_portable_markers(source, prefix):
+    # Ensure zero upstream OBS auto-updater binaries ship in the branded install prefix.
+    updater_dir = prefix / 'data/obs-studio/updater'
+    if updater_dir.exists():
+        shutil.rmtree(updater_dir)
+    for stray in prefix.rglob('updater.exe'):
+        stray.unlink()
+    # Stage portable isolation and updater suppression markers BEFORE runtime_inventory is hashed
+    # so subsequent `obs_branding.py evidence` / `validate_build` matches `runtime_inventory_sha256`.
+    (prefix / 'portable_mode.txt').write_text('StreamStrike portable configuration mode\n', encoding='utf-8')
+    (prefix / 'disable_updater.txt').write_text('Upstream OBS auto-updater disabled in StreamStrike\n', encoding='utf-8')
+    shutil.copyfile(source / 'COPYING', prefix / 'COPYING')
+
+
+def _package_windows_portable(output, prefix, version, identity):
     zip_name = f'StreamStrike-{version}-windows-x64-portable.zip'
     zip_path = output / 'build_x64' / zip_name
     manifest_path = output / 'build_x64/build-manifest.json'
     zip_path.unlink(missing_ok=True)
     manifest_path.unlink(missing_ok=True)
 
-    # Ensure portable isolation and updater suppression markers are bundled alongside COPYING.
-    (prefix / 'portable_mode.txt').write_text('StreamStrike portable configuration mode\n', encoding='utf-8')
-    (prefix / 'disable_updater.txt').write_text('Upstream OBS auto-updater disabled in StreamStrike\n', encoding='utf-8')
-    shutil.copyfile(source / 'COPYING', prefix / 'COPYING')
+    launcher = prefix / 'StreamStrike.exe'
+    if not launcher.is_file():
+        raise ValueError('missing root StreamStrike.exe launcher in Windows portable prefix')
 
     with zipfile.ZipFile(zip_path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
         for file_path in sorted(prefix.rglob('*')):
@@ -283,11 +326,16 @@ def _package_windows_portable(source, output, prefix, version, identity):
 
     manifest = {
         'app': 'StreamStrike',
+        'id': 'streamstrike',
+        'name': 'StreamStrike',
+        'repo': 'Gerbzz/StreamStrike',
         'version': version + '-streamstrike',
         'upstream_repo': 'https://github.com/obsproject/obs-studio.git',
         'donor_commit': identity['donor_commit'],
         'license': 'GPL-2.0-or-later',
         'platform': 'windows-x64',
+        'binary_name': 'StreamStrike.exe',
+        'launcher_sha256': sha256(launcher.read_bytes()),
         'entrypoint': 'bin/64bit/obs64.exe',
         'executable_sha256': identity['executable_sha256'],
         'portable_zip': zip_name,
@@ -309,6 +357,7 @@ def _build_windows(source, overlay, receipt):
     cache = cache_file.read_text(encoding='utf-8', errors='replace')
     cef = _cmake_cache_value(cache, 'CEF_ROOT_DIR')
     prefix_path = _cmake_cache_value(cache, 'CMAKE_PREFIX_PATH')
+    generator = _cmake_cache_value(cache, 'CMAKE_GENERATOR')
     if not cef or not Path(cef).is_dir():
         raise ValueError('prepared original OBS Windows CEF dependency is missing')
     version = receipt['donor_version']
@@ -318,15 +367,23 @@ def _build_windows(source, overlay, receipt):
     cmake_args = [
         'cmake', '--preset', 'windows-x64',
         '-DOBS_BUILD_NUMBER=0',
+        '-DENABLE_UPDATER=OFF',
         '-DCMAKE_INSTALL_PREFIX:PATH=' + str(prefix),
         '-DCEF_ROOT_DIR:PATH=' + cef,
         '-DOBS_VERSION_OVERRIDE=' + version + '-streamstrike',
     ]
+    if generator:
+        cmake_args.extend(['-G', generator])
     if prefix_path:
         cmake_args.append('-DCMAKE_PREFIX_PATH=' + prefix_path)
     subprocess.run(cmake_args, cwd=COPY, check=True)
     subprocess.run(['cmake', '--build', '--preset', 'windows-x64', '--config', 'RelWithDebInfo'], cwd=COPY, check=True)
     subprocess.run(['cmake', '--install', 'build_x64', '--prefix', str(prefix), '--config', 'RelWithDebInfo'], cwd=COPY, check=True)
+    fader_lib = build_dir / 'libobs/streamstrike_fader.lib'
+    if not fader_lib.is_file() or fader_lib.stat().st_size == 0:
+        raise ValueError('expected MSVC streamstrike_fader.lib archive missing from libobs build')
+    _build_windows_launcher(COPY, prefix, version, generator=generator)
+    _stage_windows_portable_markers(source, prefix)
     verify_copy(COPY, overlay, ROOT, source); checked()
     binary = prefix / 'bin/64bit/obs64.exe'
     if not binary.is_file():
@@ -339,7 +396,7 @@ def _build_windows(source, overlay, receipt):
         'executable_sha256': sha256(binary.read_bytes()),
         'runtime_inventory_sha256': sha256(canonical(inventory)),
     }
-    _package_windows_portable(source, COPY, prefix, version, identity)
+    _package_windows_portable(COPY, prefix, version, identity)
     with stamp.open('xb') as record:
         record.write(canonical(identity) + b'\n')
 

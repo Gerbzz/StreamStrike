@@ -1,0 +1,29 @@
+{
+  "id": "streamstrike",
+  "name": "StreamStrike",
+  "repo": "Gerbzz/StreamStrike",
+  "publisher": "PWDS",
+  "bundle": "com.pwds.streamstrike",
+  "category": "Live Streaming & Recording Studio",
+  "lane": "bucket_b",
+  "version": "33.0.3",
+  "channel_version": "33.0.3-streamstrike",
+  "license": "GPL-2.0-or-later",
+  "upstream": "obsproject/obs-studio",
+  "upstream_commit": "f2aa9ce69caa7239ef26660b5889de4f53d9880e",
+  "upstream_tag": "33.0.3",
+  "stack": "cmake-cpp-qt6-obs-rust-fader",
+  "binary_name": "StreamStrike.exe",
+  "engine_binary": "bin/64bit/obs64.exe",
+  "cli_binary_name": "streamstrike-cli.exe",
+  "portable_zip_pattern": "StreamStrike-windows-x64.zip",
+  "launcher_zip_pattern": "StreamStrike-{version}-windows-x64-portable.zip",
+  "appdata_dir": "%APPDATA%\\StreamStrike",
+  "config_dir_env": "STREAMSTRIKE_CONFIG_DIR",
+  "portable_marker": "portable_mode.txt",
+  "ui_theme": "pwds-dark-studio",
+  "release_workflow": ".github/workflows/release-windows.yml",
+  "file_associations": [
+    ".streamstrike"
+  ]
+}

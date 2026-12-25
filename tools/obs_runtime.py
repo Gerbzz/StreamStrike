@@ -23,6 +23,12 @@ def _prefix(prefix):
         resolved = path.resolve(strict=True)
     except (OSError, RuntimeError) as exc:
         raise ValueError('runtime prefix is missing or invalid') from exc
+    if os.name == 'nt':
+        if any(candidate.is_symlink() for candidate in (path, *path.parents)):
+            raise ValueError('runtime prefix has a symlink or noncanonical ancestor')
+        if not os.path.samefile(path, resolved) or not resolved.is_dir():
+            raise ValueError('runtime prefix is not a directory')
+        return resolved
     if path != resolved:
         raise ValueError('runtime prefix has a symlink or noncanonical ancestor')
     if not path.is_dir():
@@ -32,7 +38,8 @@ def _prefix(prefix):
 
 def _file_hash(path):
     try:
-        fd = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0))
+        flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+        fd = os.open(path, flags)
         with os.fdopen(fd, 'rb') as stream:
             before = os.fstat(stream.fileno())
             if not stat.S_ISREG(before.st_mode):
@@ -44,6 +51,16 @@ def _file_hash(path):
         current = path.lstat()
     except OSError as exc:
         raise ValueError('runtime file could not be read: ' + str(path)) from exc
+    if os.name == 'nt':
+        # Windows fstat lacks path-derived .exe/.bat execute mode bits that Path.lstat synthesizes,
+        # and Windows Defender (WdFilter.sys) may stamp a scan-cache EA updating st_ctime_ns on close.
+        win_id = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_mode & ~0o111)
+        same_inode = (not current.st_ino) or (before.st_dev == current.st_dev and before.st_ino == current.st_ino)
+        if (win_id(before) != win_id(after) or not stat.S_ISREG(current.st_mode) or not same_inode or
+                (before.st_size, before.st_mtime_ns, before.st_mode & ~0o111) !=
+                (current.st_size, current.st_mtime_ns, current.st_mode & ~0o111)):
+            raise ValueError('runtime file changed while being inventoried: ' + str(path))
+        return digest.hexdigest(), current
     identity = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns, s.st_mode)
     if identity(before) != identity(after) or identity(before) != identity(current):
         raise ValueError('runtime file changed while being inventoried: ' + str(path))

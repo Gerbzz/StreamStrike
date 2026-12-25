@@ -43,6 +43,7 @@ def fetch(source, lock):
     # Refuse to overwrite any existing checkout, even an empty-looking one.
     source.mkdir(parents=True, exist_ok=False)
     subprocess.run(["git", "init", str(source)], check=True)
+    subprocess.run(["git", "-C", str(source), "config", "core.autocrlf", "false"], check=True)
     subprocess.run(["git", "-C", str(source), "remote", "add", "origin", lock["repository"]], check=True)
     subprocess.run(["git", "-C", str(source), "fetch", "--tags", "origin", lock["commit"]], check=True)
     subprocess.run(["git", "-C", str(source), "checkout", "--detach", "FETCH_HEAD"], check=True)

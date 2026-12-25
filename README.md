@@ -50,7 +50,7 @@ python tools/obs_branding.py build
 python tools/obs_branding.py evidence
 ```
 
-`tools/obs_branding.py build` on Windows compiles `foundation/streamstrike-obs` with `--preset windows-x64`, embeds `StreamStrike.ico` and `StreamStrike` PE metadata, links `streamstrike_fader.lib` into `libobs`, and emits `StreamStrike-33.0.3-windows-x64-portable.zip` plus `build-manifest.json` under `foundation/streamstrike-obs/build_x64/`.
+`tools/obs_branding.py build` on Windows compiles `foundation/streamstrike-obs` with `--preset windows-x64` (`-DENABLE_UPDATER=OFF`), embeds `StreamStrike.ico` and `StreamStrike` PE metadata, links `streamstrike_fader.lib` into `libobs`, builds the root `StreamStrike.exe` portable GUI launcher (`foundation/branding/win-launcher/`), and emits `StreamStrike-33.0.3-windows-x64-portable.zip` plus `build-manifest.json` under `foundation/streamstrike-obs/build_x64/`. Automated GitHub Release packaging (`StreamStrike-windows-x64.zip` + `build-manifest.json`) executes in [`.github/workflows/release-windows.yml`](.github/workflows/release-windows.yml) using [`strike-app.json`](strike-app.json); see [`PROJECT.md`](PROJECT.md) for full architecture and release details.
 
 ### Ubuntu 26.04 x86_64 (GCC + Ninja + Qt6 SVG plugins + CEF 7871 v2 + Rust)
 
