@@ -153,8 +153,8 @@ jobs:
           }
 
           # Headless smoke tests for root GUI launcher stub and compatibility CLI.
-          & $launcherExe --streamstrike-launcher-check
-          if ($LASTEXITCODE -ne 0) { throw "StreamStrike.exe launcher check failed with exit code $LASTEXITCODE" }
+          $launcherProc = Start-Process -FilePath $launcherExe -ArgumentList '--streamstrike-launcher-check' -Wait -PassThru
+          if ($launcherProc.ExitCode -ne 0) { throw "StreamStrike.exe launcher check failed with exit code $($launcherProc.ExitCode)" }
           & $cliExe show 'docs/evidence/demo.streamstrike' | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "streamstrike-cli.exe smoke test failed with exit code $LASTEXITCODE" }
 
