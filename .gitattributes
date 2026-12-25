@@ -1,7 +1,12 @@
 docs/evidence/windows-cli-transcript.txt -text -diff
+assets/branding/*.ico binary
 
 foundation/branding/* text eol=lf
-tools/obs_branding.py text eol=lf
-tools/obs_capture.sh text eol=lf
-tools/verify_obs_capture.py text eol=lf
+foundation/rust-fader/* text eol=lf
+foundation/obs-source.lock.json text eol=lf
+evidence/upstream/** text eol=lf
+tools/* text eol=lf
+tests/*.py text eol=lf
 tests/branding/* text eol=lf
+tests/oracle/* text eol=lf
+tests/rust_fader/* text eol=lf

@@ -4,7 +4,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTORCC ON)
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
-# Original OBS resource from donor 72e86655715d9a25d69ce446aa4dd44ba58e10d2.
+# Original OBS resource from donor f2aa9ce69caa7239ef26660b5889de4f53d9880e (33.0.3).
 # Do not substitute a new drawing or link QtSvg directly to hide absent runtime plugins.
 set(OBS_DONOR_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/../../foundation/obs-studio" CACHE PATH "Pinned original OBS source")
 set(OBS_PLUS_SVG "${OBS_DONOR_SOURCE}/frontend/forms/images/plus.svg")

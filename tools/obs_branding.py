@@ -6,9 +6,11 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import shutil
 import stat
 import subprocess
 import sys
+import zipfile
 
 import obs_foundation
 import obs_runtime
@@ -18,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'foundation/branding/overlay.json'
 COPY = ROOT / 'foundation/streamstrike-obs'
 RECEIPT = '.streamstrike-source.json'
+BUILD_DIRS = ('build_ubuntu', 'build_x64')
 
 
 def sha256(data):
@@ -36,7 +39,7 @@ def safe_path(name):
     p = PurePosixPath(name)
     if not name or p.is_absolute() or '..' in p.parts or '.' in p.parts or '\\' in name or p.as_posix() != name:
         raise ValueError('unsafe source path: ' + name)
-    if p.parts[0] in {'.git', 'build_ubuntu', RECEIPT}:
+    if p.parts[0] in {'.git', *BUILD_DIRS, RECEIPT}:
         raise ValueError('reserved source path: ' + name)
     return p
 
@@ -48,8 +51,9 @@ def _canonical_checkout(source, pin, name, blob, content):
     if not info.is_absolute(): info = source / info
     if info.exists() or info.is_symlink():
         raise ValueError('untracked Git info attributes cannot authorize source conversion')
+    null_attr = 'NUL' if os.name == 'nt' else '/dev/null'
     env = dict(os.environ); env['GIT_ATTR_NOSYSTEM'] = '1'; env.pop('GIT_ATTR_SOURCE', None)
-    raw = subprocess.check_output(['git', '--no-replace-objects', '-C', str(source), '-c', 'core.attributesFile=/dev/null',
+    raw = subprocess.check_output(['git', '--no-replace-objects', '-C', str(source), '-c', 'core.attributesFile=' + null_attr,
                                   'check-attr', '--source=' + pin, '-z', 'text', 'eol', 'filter',
                                   'working-tree-encoding', '--', name], env=env, stderr=subprocess.PIPE)
     fields = raw.rstrip(b'\0').split(b'\0')
@@ -96,7 +100,7 @@ def _snapshot(source, pin, prefix=''):
             target = os.readlink(path)
             target_path = PurePosixPath(name).parent / target
             # Resolve only lexical traversal; target need not exist yet in the copy.
-            normalized = os.path.normpath(str(target_path))
+            normalized = PurePosixPath(os.path.normpath(str(target_path)).replace('\\', '/')).as_posix()
             if PurePosixPath(target).is_absolute() or normalized == '..' or normalized.startswith('../') or '\\' in target:
                 raise ValueError('source symlink escapes tree: ' + full_name)
             try:
@@ -110,7 +114,7 @@ def _snapshot(source, pin, prefix=''):
             if path.is_symlink() or not path.is_file():
                 raise ValueError('source file identity mismatch: ' + full_name)
             content = path.read_bytes()
-            if bool(path.stat().st_mode & stat.S_IXUSR) != (mode == '100755'):
+            if os.name != 'nt' and bool(path.stat().st_mode & stat.S_IXUSR) != (mode == '100755'):
                 raise ValueError('source mode identity mismatch: ' + full_name)
         actual = hashlib.sha1(b'blob ' + str(len(content)).encode() + b'\0' + content).hexdigest()
         checkout = {}
@@ -191,20 +195,23 @@ def prepare_copy(source, output, overlay, asset_root):
         if entry['mode'] == '120000':
             dest.symlink_to(entry['content'].decode())
         else:
-            dest.write_bytes(entry['content']); dest.chmod(0o755 if entry['mode'] == '100755' else 0o644)
+            dest.write_bytes(entry['content'])
+            if os.name != 'nt':
+                dest.chmod(0o755 if entry['mode'] == '100755' else 0o644)
     (output / RECEIPT).write_bytes(canonical(receipt) + b'\n')
     verify_copy(output, overlay, asset_root)
     return receipt
 
 
 def verify_generated_directory(output):
-    build = Path(output) / 'build_ubuntu'
-    if build.is_symlink() or (build.exists() and not build.is_dir()):
-        raise ValueError('build directory is a symlink or not a directory')
-    if build.exists():
-        for path in build.rglob('*'):
-            if path.is_symlink() and not path.resolve().is_relative_to(build.resolve()):
-                raise ValueError('build symlink escapes generated directory: ' + str(path.relative_to(build)))
+    for build_name in BUILD_DIRS:
+        build = Path(output) / build_name
+        if build.is_symlink() or (build.exists() and not build.is_dir()):
+            raise ValueError('build directory is a symlink or not a directory')
+        if build.exists():
+            for path in build.rglob('*'):
+                if path.is_symlink() and not path.resolve().is_relative_to(build.resolve()):
+                    raise ValueError('build symlink escapes generated directory: ' + str(path.relative_to(build)))
 
 
 def verify_copy(output, overlay, asset_root, source=None):
@@ -219,7 +226,7 @@ def verify_copy(output, overlay, asset_root, source=None):
         raise ValueError('branded source receipt differs from verified donor/overlay')
     for path in output.rglob('*'):
         name = path.relative_to(output).as_posix()
-        if name == RECEIPT or name == 'build_ubuntu' or name.startswith('build_ubuntu/'):
+        if name == RECEIPT or any(name == b or name.startswith(b + '/') for b in BUILD_DIRS):
             continue
         if path.is_dir() and not path.is_symlink():
             continue
@@ -233,7 +240,7 @@ def verify_copy(output, overlay, asset_root, source=None):
             if path.is_symlink() or not path.is_file():
                 raise ValueError('branded source identity mismatch: ' + name)
             data = path.read_bytes()
-            if bool(path.stat().st_mode & stat.S_IXUSR) != (entry['mode'] == '100755'):
+            if os.name != 'nt' and bool(path.stat().st_mode & stat.S_IXUSR) != (entry['mode'] == '100755'):
                 raise ValueError('branded source mode identity mismatch: ' + name)
         if sha256(data) != entry['sha256']:
             raise ValueError('branded source identity mismatch: ' + name)
@@ -251,10 +258,99 @@ def checked():
     return source, overlay
 
 
+def _cmake_cache_value(cache_text, key):
+    match = re.search(r'^' + re.escape(key) + r':[^=]+=([^\r\n]+)$', cache_text, re.M)
+    return match.group(1).strip() if match else None
+
+
+def _package_windows_portable(source, output, prefix, version, identity):
+    zip_name = f'StreamStrike-{version}-windows-x64-portable.zip'
+    zip_path = output / 'build_x64' / zip_name
+    manifest_path = output / 'build_x64/build-manifest.json'
+    zip_path.unlink(missing_ok=True)
+    manifest_path.unlink(missing_ok=True)
+
+    # Ensure portable isolation and updater suppression markers are bundled alongside COPYING.
+    (prefix / 'portable_mode.txt').write_text('StreamStrike portable configuration mode\n', encoding='utf-8')
+    (prefix / 'disable_updater.txt').write_text('Upstream OBS auto-updater disabled in StreamStrike\n', encoding='utf-8')
+    shutil.copyfile(source / 'COPYING', prefix / 'COPYING')
+
+    with zipfile.ZipFile(zip_path, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+        for file_path in sorted(prefix.rglob('*')):
+            if file_path.is_file() and not file_path.is_symlink():
+                rel = file_path.relative_to(prefix).as_posix()
+                archive.write(file_path, 'StreamStrike/' + rel)
+
+    manifest = {
+        'app': 'StreamStrike',
+        'version': version + '-streamstrike',
+        'upstream_repo': 'https://github.com/obsproject/obs-studio.git',
+        'donor_commit': identity['donor_commit'],
+        'license': 'GPL-2.0-or-later',
+        'platform': 'windows-x64',
+        'entrypoint': 'bin/64bit/obs64.exe',
+        'executable_sha256': identity['executable_sha256'],
+        'portable_zip': zip_name,
+        'portable_zip_sha256': sha256(zip_path.read_bytes()),
+        'overlay_sha256': identity['overlay_sha256'],
+        'config_isolation': {'default_appdata': '%APPDATA%\\StreamStrike', 'portable_marker': 'portable_mode.txt'},
+        'auto_updater_disabled': True,
+    }
+    manifest_path.write_bytes(canonical(manifest) + b'\n')
+    return zip_path, manifest_path
+
+
+def _build_windows(source, overlay, receipt):
+    build_dir = COPY / 'build_x64'; build_dir.mkdir(exist_ok=True)
+    stamp = build_dir / 'streamstrike-branding-build.json'; stamp.unlink(missing_ok=True)
+    cache_file = source / 'build_x64/CMakeCache.txt'
+    if not cache_file.is_file():
+        raise ValueError('prepared original OBS Windows build_x64/CMakeCache.txt is missing; run donor Windows build first')
+    cache = cache_file.read_text(encoding='utf-8', errors='replace')
+    cef = _cmake_cache_value(cache, 'CEF_ROOT_DIR')
+    prefix_path = _cmake_cache_value(cache, 'CMAKE_PREFIX_PATH')
+    if not cef or not Path(cef).is_dir():
+        raise ValueError('prepared original OBS Windows CEF dependency is missing')
+    version = receipt['donor_version']
+    if not re.match(r'^\d+\.\d+\.\d+', version):
+        raise ValueError('donor version tags required')
+    prefix = build_dir / 'install'
+    cmake_args = [
+        'cmake', '--preset', 'windows-x64',
+        '-DOBS_BUILD_NUMBER=0',
+        '-DCMAKE_INSTALL_PREFIX:PATH=' + str(prefix),
+        '-DCEF_ROOT_DIR:PATH=' + cef,
+        '-DOBS_VERSION_OVERRIDE=' + version + '-streamstrike',
+    ]
+    if prefix_path:
+        cmake_args.append('-DCMAKE_PREFIX_PATH=' + prefix_path)
+    subprocess.run(cmake_args, cwd=COPY, check=True)
+    subprocess.run(['cmake', '--build', '--preset', 'windows-x64', '--config', 'RelWithDebInfo'], cwd=COPY, check=True)
+    subprocess.run(['cmake', '--install', 'build_x64', '--prefix', str(prefix), '--config', 'RelWithDebInfo'], cwd=COPY, check=True)
+    verify_copy(COPY, overlay, ROOT, source); checked()
+    binary = prefix / 'bin/64bit/obs64.exe'
+    if not binary.is_file():
+        raise ValueError('branded Windows obs64.exe binary missing')
+    inventory = obs_runtime.runtime_inventory(prefix)
+    identity = {
+        'donor_commit': overlay['donor_commit'],
+        'overlay_sha256': receipt['overlay_sha256'],
+        'source_inventory_sha256': sha256(canonical(receipt['files'])),
+        'executable_sha256': sha256(binary.read_bytes()),
+        'runtime_inventory_sha256': sha256(canonical(inventory)),
+    }
+    _package_windows_portable(source, COPY, prefix, version, identity)
+    with stamp.open('xb') as record:
+        record.write(canonical(identity) + b'\n')
+
+
 def build():
     source, overlay = checked(); receipt = verify_copy(COPY, overlay, ROOT, source)
+    if sys.platform == 'win32':
+        _build_windows(source, overlay, receipt)
+        return
     if sys.platform != 'linux':
-        raise ValueError('branded developer build currently verified on Linux only')
+        raise ValueError('branded developer build currently verified on Linux and Windows x64 only')
     build_dir = COPY / 'build_ubuntu'; build_dir.mkdir(exist_ok=True)
     stamp = build_dir / 'streamstrike-branding-build.json'; stamp.unlink(missing_ok=True)
     runtime_report = build_dir / 'streamstrike-runtime-dependencies.json'; runtime_report.unlink(missing_ok=True)
@@ -297,6 +393,21 @@ def runtime_digest(prefix):
 def validate_build(output, receipt):
     verify_generated_directory(output)
     binary = obs_foundation.executable(output)
+    if sys.platform == 'win32':
+        stamp_path = output / 'build_x64/streamstrike-branding-build.json'
+        if stamp_path.is_symlink():
+            raise ValueError('build receipt must not be a symlink')
+        stamp = json.loads(stamp_path.read_text())
+        expected = {
+            'donor_commit': receipt['donor_commit'],
+            'overlay_sha256': receipt['overlay_sha256'],
+            'source_inventory_sha256': sha256(canonical(receipt['files'])),
+            'executable_sha256': sha256(binary.read_bytes()),
+            'runtime_inventory_sha256': runtime_digest(output / 'build_x64/install'),
+        }
+        if stamp != expected or not binary.is_file():
+            raise ValueError('branded Windows OBS build receipt differs from source or executable')
+        return binary, stamp
     stamp_path = output / 'build_ubuntu/streamstrike-branding-build.json'
     report_path = output / 'build_ubuntu/streamstrike-runtime-dependencies.json'
     if stamp_path.is_symlink() or report_path.is_symlink():
@@ -316,6 +427,8 @@ def validate_build(output, receipt):
 def verify_build():
     source, overlay = checked(); receipt = verify_copy(COPY, overlay, ROOT, source)
     binary, stamp = validate_build(COPY, receipt)
+    if sys.platform == 'win32':
+        return binary, stamp
     # Recheck loader closure before launch; never inject search paths or disable modules.
     prefix = COPY / 'build_ubuntu/install/RelWithDebInfo'
     ownership = obs_components.ownership_context(source, COPY, prefix, receipt)
@@ -345,7 +458,7 @@ def main():
             else:
                 launch_args = [str(binary)]
                 if args.action == 'capture':
-                    if not os.environ.get('STREAMSTRIKE_CAPTURE_DIR') or not os.environ.get('XDG_CONFIG_HOME'):
+                    if not os.environ.get('STREAMSTRIKE_CAPTURE_DIR') or not (os.environ.get('XDG_CONFIG_HOME') or os.environ.get('STREAMSTRIKE_CONFIG_DIR')):
                         raise ValueError('capture requires an explicit output and isolated configuration')
                     launch_args += ['--safe-mode', '--disable-updater', '--disable-missing-files-check']
                 subprocess.run(launch_args, cwd=binary.parent, check=True)

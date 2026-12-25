@@ -7,9 +7,9 @@ mkdir "$evidence"
 fixture=$(mktemp -d)
 cleanup() { rm -rf -- "$fixture"; }
 trap cleanup EXIT
-mkdir -p "$fixture/home" "$fixture/config/obs-studio" "$fixture/runtime" "$evidence/capture"
+mkdir -p "$fixture/home" "$fixture/config/StreamStrike/obs-studio" "$fixture/runtime" "$evidence/capture"
 chmod 700 "$fixture/runtime"
-cat > "$fixture/config/obs-studio/user.ini" <<'EOF'
+cat > "$fixture/config/StreamStrike/obs-studio/user.ini" <<'EOF'
 [General]
 FirstRun=true
 ConfirmOnExit=false
@@ -68,7 +68,7 @@ result=$?
 set -e
 printf '%s\n' "$result" > "$evidence/process-exit.txt"
 # Keep only logs from the isolated synthetic profile, never a real home directory.
-if test -d "$fixture/config/obs-studio/logs"; then cp -R "$fixture/config/obs-studio/logs" "$evidence/obs-logs"; fi
+if test -d "$fixture/config/StreamStrike/obs-studio/logs"; then cp -R "$fixture/config/StreamStrike/obs-studio/logs" "$evidence/obs-logs"; fi
 if ((result != 0)); then echo 'Actual branded OBS did not close successfully' >&2; exit "$result"; fi
 python3 "$root/tools/obs_branding.py" verify
 python3 "$root/tools/verify_obs_capture.py" "$evidence/capture" --build-evidence "$evidence/build.json" --runtime-evidence "$evidence/runtime-dependencies.json"

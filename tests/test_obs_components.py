@@ -69,7 +69,7 @@ class ComponentOwnership(unittest.TestCase):
         self.save_receipt()
         self.prepared = self.source / '.deps/cef_binary_7871_linux_x86_64'
         (self.prepared / 'Release').mkdir(parents=True)
-        self.archive = self.source / '.deps/cef_binary_7871_linux_x86_64.tar.xz'
+        self.archive = self.source / '.deps/cef_binary_7871_linux_x86_64_v2.tar.xz'
         elf = self.root / 'fixture.so'
         subprocess.run(['gcc', '-shared', '-fPIC', '-x', 'c', '-', '-o', str(elf)],
                        input=b'int fixture(void) { return 17; }\n', check=True, capture_output=True)

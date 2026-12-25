@@ -50,7 +50,17 @@ def fetch(source, lock):
     verify(source, lock)
 
 
+def _is_windows():
+    return platform.system() == "Windows"
+
+
+def _receipt_path(source):
+    return source / ("build_x64/streamstrike-build.json" if _is_windows() else "build_ubuntu/streamstrike-build.json")
+
+
 def executable(source):
+    if _is_windows():
+        return source / "build_x64/install/bin/64bit/obs64.exe"
     return source / "build_ubuntu/install/RelWithDebInfo/bin/obs"
 
 
@@ -59,38 +69,51 @@ def record_build(source, lock):
     # proof that the binary was compiled from the verified source.
     verify(source, lock)
     binary = executable(source)
-    if not binary.is_file() or not os.access(binary, os.X_OK):
+    if not binary.is_file() or (not _is_windows() and not os.access(binary, os.X_OK)):
         raise ValueError("Build original OBS first: python3 tools/obs_foundation.py build")
     receipt = {"commit": lock["commit"], "sha256": hashlib.sha256(binary.read_bytes()).hexdigest()}
-    (source / "build_ubuntu/streamstrike-build.json").write_text(json.dumps(receipt) + "\n")
+    _receipt_path(source).write_text(json.dumps(receipt) + "\n")
 
 
 def build(source, lock, cef_root=None):
     # Local developer build; dependencies must already be provisioned. No sudo/installers.
     verify(source, lock)
-    if platform.system() != "Linux":
-        raise ValueError("This developer build path supports Ubuntu only; use pinned upstream platform instructions")
-    # An interrupted rebuild must not leave an old success receipt usable.
-    (source / "build_ubuntu/streamstrike-build.json").unlink(missing_ok=True)
-    prefix = source / "build_ubuntu/install/RelWithDebInfo"
-    args = ["cmake", "--preset", "ubuntu", "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
-            "-DENABLE_BROWSER=ON", "-DENABLE_RELOCATABLE=ON",
-            "-DCMAKE_INSTALL_PREFIX:PATH=" + str(prefix)]
-    if cef_root:
-        args.append("-DCEF_ROOT_DIR:PATH=" + str(Path(cef_root).resolve()))
-    subprocess.run(args, cwd=source, check=True)
-    # CMake honors CMAKE_BUILD_PARALLEL_LEVEL; when unset, the native generator
-    # chooses its own default. Do not override the developer/runner resource budget.
-    subprocess.run(["cmake", "--build", "build_ubuntu"], cwd=source, check=True)
-    subprocess.run(["cmake", "--install", "build_ubuntu", "--prefix", str(source / "build_ubuntu/install/RelWithDebInfo")], cwd=source, check=True)
-    record_build(source, lock)
+    system = platform.system()
+    if system == "Linux":
+        # An interrupted rebuild must not leave an old success receipt usable.
+        (source / "build_ubuntu/streamstrike-build.json").unlink(missing_ok=True)
+        prefix = source / "build_ubuntu/install/RelWithDebInfo"
+        args = ["cmake", "--preset", "ubuntu", "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+                "-DENABLE_BROWSER=ON", "-DENABLE_RELOCATABLE=ON",
+                "-DCMAKE_INSTALL_PREFIX:PATH=" + str(prefix)]
+        if cef_root:
+            args.append("-DCEF_ROOT_DIR:PATH=" + str(Path(cef_root).resolve()))
+        subprocess.run(args, cwd=source, check=True)
+        # CMake honors CMAKE_BUILD_PARALLEL_LEVEL; when unset, the native generator
+        # chooses its own default. Do not override the developer/runner resource budget.
+        subprocess.run(["cmake", "--build", "build_ubuntu"], cwd=source, check=True)
+        subprocess.run(["cmake", "--install", "build_ubuntu", "--prefix", str(prefix)], cwd=source, check=True)
+        record_build(source, lock)
+        return
+    if system == "Windows":
+        (source / "build_x64/streamstrike-build.json").unlink(missing_ok=True)
+        prefix = source / "build_x64/install"
+        args = ["cmake", "--preset", "windows-x64"]
+        if cef_root:
+            args.append("-DCEF_ROOT_DIR:PATH=" + str(Path(cef_root).resolve()))
+        subprocess.run(args, cwd=source, check=True)
+        subprocess.run(["cmake", "--build", "--preset", "windows-x64", "--config", "RelWithDebInfo"], cwd=source, check=True)
+        subprocess.run(["cmake", "--install", "build_x64", "--prefix", str(prefix), "--config", "RelWithDebInfo"], cwd=source, check=True)
+        record_build(source, lock)
+        return
+    raise ValueError("This developer build path supports Ubuntu and Windows x64 only; use pinned upstream platform instructions")
 
 
 def launch(source, lock):
     verify(source, lock)
     binary = executable(source)
-    receipt_path = source / "build_ubuntu/streamstrike-build.json"
-    if not binary.is_file() or not os.access(binary, os.X_OK) or not receipt_path.is_file():
+    receipt_path = _receipt_path(source)
+    if not binary.is_file() or (not _is_windows() and not os.access(binary, os.X_OK)) or not receipt_path.is_file():
         raise ValueError("Build original OBS first: python3 tools/obs_foundation.py build (binary or build receipt missing)")
     receipt = json.loads(receipt_path.read_text())
     if not isinstance(receipt, dict) or receipt.get("commit") != lock["commit"] or receipt.get("sha256") != hashlib.sha256(binary.read_bytes()).hexdigest():

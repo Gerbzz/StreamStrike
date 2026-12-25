@@ -7,7 +7,7 @@ import re
 import struct
 import zlib
 
-PIN='72e86655715d9a25d69ce446aa4dd44ba58e10d2'
+PIN='f2aa9ce69caa7239ef26660b5889de4f53d9880e'
 MASTER='86acca5004fbe90a471230159b452d3eb4a3663db30dac5d26523f43f470d926'
 
 

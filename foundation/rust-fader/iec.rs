@@ -18,7 +18,9 @@ fn multiply_add(a: f32, b: f32, c: f32) -> f32 {
         unsafe { fused(a, b, c) }
     }
     #[cfg(not(streamstrike_fma))]
-    { a * b + c }
+    {
+        a * b + c
+    }
 }
 
 #[cfg(streamstrike_fma)]
@@ -80,10 +82,10 @@ pub extern "C" fn streamstrike_iec_db_to_def(db: f32) -> f32 {
     }
 }
 
-// Transitional system-math ABI, the same libm primitives called by original OBS.
+// Transitional system-math ABI, the same libm/UCRT primitives called by original OBS.
 // Branching, expression order and fader conversion runtime are Rust; these
 // transcendental implementations are not claimed as a Rust math-library port.
-#[link(name = "m")]
+#[cfg_attr(not(target_env = "msvc"), link(name = "m"))]
 unsafe extern "C" {
     fn log10f(value: f32) -> f32;
     fn powf(base: f32, exponent: f32) -> f32;
@@ -98,7 +100,9 @@ pub extern "C" fn streamstrike_cubic_def_to_db(def: f32) -> f32 {
         f32::NEG_INFINITY
     } else {
         let mul = (def * def) * def;
-        if mul == 0.0 { f32::NEG_INFINITY } else {
+        if mul == 0.0 {
+            f32::NEG_INFINITY
+        } else {
             // SAFETY: system libm accepts every binary32 value, including NaN.
             20.0 * unsafe { log10f(mul) }
         }
@@ -115,7 +119,9 @@ pub extern "C" fn streamstrike_cubic_db_to_def(db: f32) -> f32 {
         let mul = if db.is_finite() {
             // SAFETY: system libm scalar ABI has no pointer preconditions.
             unsafe { powf(10.0, db / 20.0) }
-        } else { 0.0 };
+        } else {
+            0.0
+        };
         // SAFETY: same original system libm cbrtf operation.
         unsafe { cbrtf(mul) }
     }
@@ -143,7 +149,6 @@ pub extern "C" fn streamstrike_log_db_to_def(db: f32) -> f32 {
         0.0
     } else {
         // SAFETY: same original system libm log10f operation.
-        (-unsafe { log10f(-db + 6.0) } - LOG_RANGE_VAL)
-            / (LOG_OFFSET_VAL - LOG_RANGE_VAL)
+        (-unsafe { log10f(-db + 6.0) } - LOG_RANGE_VAL) / (LOG_OFFSET_VAL - LOG_RANGE_VAL)
     }
 }

@@ -1,15 +1,16 @@
 {
   "repository": "https://github.com/obsproject/obs-studio.git",
-  "commit": "72e86655715d9a25d69ce446aa4dd44ba58e10d2",
+  "commit": "f2aa9ce69caa7239ef26660b5889de4f53d9880e",
+  "version_tag": "33.0.3",
   "license": "GPL-2.0-or-later",
   "source_directory": "foundation/obs-studio",
-  "reference_status": "pinned development reference; not release acceptance",
+  "reference_status": "pinned OBS 33.0.3 release baseline; not full Rust migration",
   "sha256": {
     "CMakeLists.txt": "00596959c1a794b3c9629ded85095b07e3dcf52f50540f059ccffdfc3243169a",
-    "CMakePresets.json": "6349158638e4b619dfde33732769a6bfc68b6868990bd0c215838779e8dffb88",
+    "CMakePresets.json": "3336dbfa51d0ecff1d4e09405824039a15392ea3b620acf857f82914a7e1c814",
     "COPYING": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
     "libobs/obs-data.c": "be204adab14cf4e814df4841a9fd6050297fdd97b79e62645dac7d239085b214",
-    ".github/actions/build-obs/action.yaml": "202f1cfec79448752447b9cdce9a64e74d48b02e6f1a14d6585fef563b1cfc1e",
+    ".github/actions/build-obs/action.yaml": "6d93d49e81ecd77b9177a0f6d24e9ae3673187ed713a9ff31163040c470780d1",
     ".github/scripts/.build.zsh": "451c1a58e27129e0bbdc321f7d0c7782198c015997b15f46a0bb1df740d5fc53",
     "libobs/obs-audio-controls.c": "eb3eed166c8bd2b242fc774ce4b0a25b6b0704c96aa66901366f64cf3855e4ac",
     "libobs/media-io/audio-math.h": "d27ca0475c3fe9b8144eccbbc850b8f7f1015fdac344b170641d3997834baa53"

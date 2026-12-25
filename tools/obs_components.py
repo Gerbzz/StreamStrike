@@ -14,13 +14,13 @@ import tarfile
 
 import obs_runtime
 
-DONOR_COMMIT = '72e86655715d9a25d69ce446aa4dd44ba58e10d2'
-BROWSER_COMMIT = '85c7f2668936679b43329a9ee9f1e269d9bac812'
-ARCHIVE_SHA256 = '8ffc64d06ea74da613eeda7f2aa5d4e98661af6fa3ed8c68724c9a6e4e89ea8e'
+DONOR_COMMIT = 'f2aa9ce69caa7239ef26660b5889de4f53d9880e'
+BROWSER_COMMIT = '08a0ada1d77b7003735823ff07cf1be1fb427ac1'
+ARCHIVE_SHA256 = '3f5c74f8c4c4b24dbbe9ff4cff7ba764aa4d0a72127b96976342e4360e435db3'
 CONTRACT_SHA256 = {
     'cmake/linux/helpers.cmake': '47a17eff2c12bf2ca9014eb617599621dcb8cd79e2281f2912b90230522d1b07',
     'cmake/linux/defaults.cmake': '21f2dd8f6c7d9383391be10a710784b2ab06cd158d7b3c1f1f1b32b026778e82',
-    'CMakePresets.json': '6349158638e4b619dfde33732769a6bfc68b6868990bd0c215838779e8dffb88',
+    'CMakePresets.json': '3336dbfa51d0ecff1d4e09405824039a15392ea3b620acf857f82914a7e1c814',
     'cmake/finders/FindCEF.cmake': '6a975a2f2e40031243321d012e1210c9c5ab5908366daa91cea3cea5eb041733',
     '.github/scripts/utils.zsh/setup_ubuntu': '5e91936fdfc74fb2973a198299660d1195a04428ed0e83f6388cc092fd5d6942',
     'plugins/obs-browser/CMakeLists.txt': 'c300e3898e4c2f4b7f448bb189fc0ab4c43b871144a5e4a66f224382077cb69e',
@@ -36,7 +36,7 @@ PAYLOAD = ('libcef.so', 'chrome-sandbox', 'libEGL.so', 'libGLESv2.so',
 CONSUMERS = ('obs-browser.so', 'obs-browser-page')
 CORE = 'lib/x86_64-linux-gnu/obs-modules/core'
 PREPARED = '.deps/cef_binary_7871_linux_x86_64'
-ARCHIVE = PREPARED + '.tar.xz'
+ARCHIVE = PREPARED + '_v2.tar.xz'
 
 
 def _canonical(value):

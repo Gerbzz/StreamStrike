@@ -1,7 +1,7 @@
 name: OBS source foundation
 on:
   pull_request:
-    paths: ['foundation/**', 'tools/obs_foundation.py', 'tools/obs_branding.py', 'tools/obs_runtime.py', 'tools/obs_components.py', 'tools/verify_obs_fader.py', 'tools/obs_capture.sh', 'tools/verify_obs_capture.py', 'tests/branding/**', 'tests/rust_fader/**', 'assets/branding/StreamStrike-logo.png', 'tests/test_obs_*.py', 'evidence/upstream/**', '.github/workflows/obs-foundation.yml']
+    paths: ['foundation/**', 'tools/obs_foundation.py', 'tools/obs_branding.py', 'tools/obs_runtime.py', 'tools/obs_components.py', 'tools/verify_obs_fader.py', 'tools/obs_capture.sh', 'tools/verify_obs_capture.py', 'tests/branding/**', 'tests/rust_fader/**', 'assets/branding/StreamStrike-logo.png', 'assets/branding/StreamStrike.ico', 'tests/test_obs_*.py', 'evidence/upstream/**', '.github/workflows/obs-foundation.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,11 +17,11 @@ jobs:
         run: rustc --version
       - name: Test source guardrails
         run: python3 -m unittest discover -s tests -p 'test_obs_*.py' -v
-      - name: Check out official OBS source and pinned submodules
+      - name: Check out official OBS 33.0.3 source and pinned submodules
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           repository: obsproject/obs-studio
-          ref: 72e86655715d9a25d69ce446aa4dd44ba58e10d2
+          ref: f2aa9ce69caa7239ef26660b5889de4f53d9880e
           path: foundation/obs-studio
           submodules: recursive
           fetch-depth: 0
@@ -58,7 +58,7 @@ jobs:
           git -C foundation/obs-studio describe --always --tags --dirty=-modified > obs-build-evidence/obs-version.txt
           git -C foundation/obs-studio submodule status --recursive > obs-build-evidence/submodules.txt
           sha256sum foundation/obs-studio/build_ubuntu/install/RelWithDebInfo/bin/obs > obs-build-evidence/executable.sha256
-          printf '%s\n' 'Original C/C++ OBS compiled. Not a Rust rewrite, native acceptance, or release.' > obs-build-evidence/status.txt
+          printf '%s\n' 'Original C/C++ OBS 33.0.3 compiled. Not a full Rust rewrite.' > obs-build-evidence/status.txt
       - name: Upload build provenance only (no binary release)
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -97,3 +97,56 @@ jobs:
           name: streamstrike-obs-native-${{ github.sha }}
           path: obs-branding-evidence
           if-no-files-found: warn
+
+  windows-obs:
+    runs-on: windows-2025
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Require Rust compiler for MSVC staticlib fader integration
+        shell: pwsh
+        run: rustc --version
+      - name: Check out official OBS 33.0.3 source and pinned submodules
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: obsproject/obs-studio
+          ref: f2aa9ce69caa7239ef26660b5889de4f53d9880e
+          path: foundation/obs-studio
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify pinned OBS 33.0.3 donor and prepare hash-locked StreamStrike source
+        shell: pwsh
+        run: |
+          python tools/obs_foundation.py verify
+          if ($LASTEXITCODE -ne 0) { throw 'OBS donor verification failed' }
+          python tools/obs_branding.py prepare
+          if ($LASTEXITCODE -ne 0) { throw 'StreamStrike overlay preparation failed' }
+      - name: Build original OBS 33.0.3 Windows x64 donor and cache dependencies
+        uses: ./foundation/obs-studio/.github/actions/build-obs
+        with:
+          workingDirectory: ${{ github.workspace }}/foundation/obs-studio
+          target: x64
+          config: RelWithDebInfo
+      - name: Build branded Windows x64 StreamStrike and package isolated portable ZIP
+        shell: pwsh
+        run: |
+          python tools/obs_branding.py build
+          if ($LASTEXITCODE -ne 0) { throw 'StreamStrike Windows branded build failed' }
+          python tools/obs_branding.py evidence | Set-Content -Path foundation/streamstrike-obs/build_x64/evidence.json
+          if ($LASTEXITCODE -ne 0) { throw 'StreamStrike Windows build verification failed' }
+          if (-not (Test-Path 'foundation/streamstrike-obs/build_x64/install/bin/64bit/obs64.exe' -PathType Leaf)) {
+            throw 'Missing branded obs64.exe'
+          }
+      - name: Upload Windows x64 StreamStrike portable package and build manifest
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: streamstrike-windows-x64-${{ github.sha }}
+          path: |
+            foundation/streamstrike-obs/build_x64/StreamStrike-*-windows-x64-portable.zip
+            foundation/streamstrike-obs/build_x64/build-manifest.json
+            foundation/streamstrike-obs/build_x64/streamstrike-branding-build.json
+            foundation/streamstrike-obs/build_x64/evidence.json
+          if-no-files-found: error
