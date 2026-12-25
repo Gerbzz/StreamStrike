@@ -105,7 +105,12 @@ jobs:
       - name: Preserve pinned LF blobs and Git symlinks on Windows
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          git config --system core.autocrlf false
+          git config --system core.eol lf
+          git config --system core.symlinks true
           git config --global core.autocrlf false
+          git config --global core.eol lf
           git config --global core.symlinks true
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:

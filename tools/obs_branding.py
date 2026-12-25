@@ -35,6 +35,13 @@ def git(source, *args):
     return subprocess.check_output(['git', '--no-replace-objects', '-C', str(source), *args], stderr=subprocess.PIPE)
 
 
+def _read_symlink(path):
+    target = os.readlink(path)
+    if os.name == 'nt' and not os.path.isabs(target) and not target.startswith(('\\\\?\\', '\\??\\')) and ':' not in target:
+        target = target.replace('\\', '/')
+    return target
+
+
 def safe_path(name):
     p = PurePosixPath(name)
     if not name or p.is_absolute() or '..' in p.parts or '.' in p.parts or '\\' in name or p.as_posix() != name:
@@ -97,7 +104,7 @@ def _snapshot(source, pin, prefix=''):
         if mode == '120000':
             if not path.is_symlink():
                 raise ValueError('source symlink identity mismatch: ' + full_name)
-            target = os.readlink(path)
+            target = _read_symlink(path)
             target_path = PurePosixPath(name).parent / target
             # Resolve only lexical traversal; target need not exist yet in the copy.
             normalized = PurePosixPath(os.path.normpath(str(target_path)).replace('\\', '/')).as_posix()
@@ -191,13 +198,18 @@ def prepare_copy(source, output, overlay, asset_root):
     files, receipt = _expected(source, overlay, asset_root)
     output.mkdir(parents=True, exist_ok=False)
     for name, entry in files.items():
-        dest = output / name; dest.parent.mkdir(parents=True, exist_ok=True)
         if entry['mode'] == '120000':
-            dest.symlink_to(entry['content'].decode())
-        else:
-            dest.write_bytes(entry['content'])
-            if os.name != 'nt':
-                dest.chmod(0o755 if entry['mode'] == '100755' else 0o644)
+            continue
+        dest = output / name; dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(entry['content'])
+        if os.name != 'nt':
+            dest.chmod(0o755 if entry['mode'] == '100755' else 0o644)
+    for name, entry in files.items():
+        if entry['mode'] != '120000':
+            continue
+        dest = output / name; dest.parent.mkdir(parents=True, exist_ok=True)
+        target_str = entry['content'].decode()
+        dest.symlink_to(target_str, target_is_directory=(dest.parent / target_str).is_dir())
     (output / RECEIPT).write_bytes(canonical(receipt) + b'\n')
     verify_copy(output, overlay, asset_root)
     return receipt
@@ -235,7 +247,7 @@ def verify_copy(output, overlay, asset_root, source=None):
     for name, entry in expected.items():
         path = output / name
         if entry['mode'] == '120000':
-            data = os.readlink(path).encode() if path.is_symlink() else b''
+            data = _read_symlink(path).encode() if path.is_symlink() else b''
         else:
             if path.is_symlink() or not path.is_file():
                 raise ValueError('branded source identity mismatch: ' + name)
@@ -280,7 +292,7 @@ def _build_windows_launcher(output, prefix, version, generator=None):
         if generator.startswith('Visual Studio'):
             cfg_args.extend(['-A', 'x64'])
     subprocess.run(cfg_args, check=True)
-    subprocess.run(['cmake', '--build', str(launcher_build), '--config', 'Release'], check=True)
+    subprocess.run(['cmake', '--build', str(launcher_build), '--config', 'Release', '--parallel'], check=True)
     candidates = [
         launcher_build / 'Release/StreamStrike.exe',
         launcher_build / 'StreamStrike.exe',
@@ -348,6 +360,24 @@ def _package_windows_portable(output, prefix, version, identity):
     return zip_path, manifest_path
 
 
+def _seed_windows_deps_stamps(source, output):
+    donor_deps = source / '.deps'
+    target_deps = output / '.deps'
+    shutil.rmtree(target_deps, ignore_errors=True)
+    if not donor_deps.is_dir():
+        return
+    target_deps.mkdir(parents=True, exist_ok=True)
+    for stamp_file in donor_deps.glob('.dependency_*'):
+        if stamp_file.is_file() and not stamp_file.is_symlink():
+            shutil.copyfile(stamp_file, target_deps / stamp_file.name)
+    for qconfig in donor_deps.glob('obs-deps-qt6-*/mkspecs/qconfig.pri'):
+        if qconfig.is_file() and not qconfig.is_symlink():
+            rel = qconfig.relative_to(donor_deps)
+            out_qconfig = target_deps / rel
+            out_qconfig.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(qconfig, out_qconfig)
+
+
 def _build_windows(source, overlay, receipt):
     build_dir = COPY / 'build_x64'; build_dir.mkdir(exist_ok=True)
     stamp = build_dir / 'streamstrike-branding-build.json'; stamp.unlink(missing_ok=True)
@@ -357,6 +387,7 @@ def _build_windows(source, overlay, receipt):
     cache = cache_file.read_text(encoding='utf-8', errors='replace')
     cef = _cmake_cache_value(cache, 'CEF_ROOT_DIR')
     prefix_path = _cmake_cache_value(cache, 'CMAKE_PREFIX_PATH')
+    vlc_path = _cmake_cache_value(cache, 'VLC_PATH')
     generator = _cmake_cache_value(cache, 'CMAKE_GENERATOR')
     if not cef or not Path(cef).is_dir():
         raise ValueError('prepared original OBS Windows CEF dependency is missing')
@@ -376,9 +407,15 @@ def _build_windows(source, overlay, receipt):
         cmake_args.extend(['-G', generator])
     if prefix_path:
         cmake_args.append('-DCMAKE_PREFIX_PATH=' + prefix_path)
-    subprocess.run(cmake_args, cwd=COPY, check=True)
-    subprocess.run(['cmake', '--build', '--preset', 'windows-x64', '--config', 'RelWithDebInfo'], cwd=COPY, check=True)
-    subprocess.run(['cmake', '--install', 'build_x64', '--prefix', str(prefix), '--config', 'RelWithDebInfo'], cwd=COPY, check=True)
+    if vlc_path:
+        cmake_args.append('-DVLC_PATH:PATH=' + vlc_path)
+    _seed_windows_deps_stamps(source, COPY)
+    try:
+        subprocess.run(cmake_args, cwd=COPY, check=True)
+        subprocess.run(['cmake', '--build', '--preset', 'windows-x64', '--config', 'RelWithDebInfo', '--parallel'], cwd=COPY, check=True)
+        subprocess.run(['cmake', '--install', 'build_x64', '--prefix', str(prefix), '--config', 'RelWithDebInfo'], cwd=COPY, check=True)
+    finally:
+        shutil.rmtree(COPY / '.deps', ignore_errors=True)
     fader_lib = build_dir / 'libobs/streamstrike_fader.lib'
     if not fader_lib.is_file() or fader_lib.stat().st_size == 0:
         raise ValueError('expected MSVC streamstrike_fader.lib archive missing from libobs build')
