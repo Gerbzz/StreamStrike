@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'foundation/branding/overlay.json'
 COPY = ROOT / 'foundation/streamstrike-obs'
 RECEIPT = '.streamstrike-source.json'
-BUILD_DIRS = ('build_ubuntu', 'build_x64')
+BUILD_DIRS = ('build_ubuntu', 'build_x64', 'build_x86', 'build_arm64')
 
 
 def sha256(data):
