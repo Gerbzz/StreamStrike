@@ -310,7 +310,7 @@ def _stage_windows_portable_markers(source, prefix):
     updater_dir = prefix / 'data/obs-studio/updater'
     if updater_dir.exists():
         shutil.rmtree(updater_dir)
-    for stray in prefix.rglob('updater.exe'):
+    for stray in prefix.rglob('*updater*.exe'):
         stray.unlink()
     # Stage portable isolation and updater suppression markers BEFORE runtime_inventory is hashed
     # so subsequent `obs_branding.py evidence` / `validate_build` matches `runtime_inventory_sha256`.
@@ -416,6 +416,7 @@ def _build_windows(source, overlay, receipt):
         subprocess.run(['cmake', '--install', 'build_x64', '--prefix', str(prefix), '--config', 'RelWithDebInfo'], cwd=COPY, check=True)
     finally:
         shutil.rmtree(COPY / '.deps', ignore_errors=True)
+        (COPY / 'cmake/.CMakeBuildNumber').unlink(missing_ok=True)
     fader_lib = build_dir / 'libobs/streamstrike_fader.lib'
     if not fader_lib.is_file() or fader_lib.stat().st_size == 0:
         raise ValueError('expected MSVC streamstrike_fader.lib archive missing from libobs build')
