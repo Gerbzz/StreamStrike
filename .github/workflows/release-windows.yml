@@ -2,6 +2,12 @@ name: Release Windows x64
 
 on:
   workflow_dispatch:
+    inputs:
+      require_signed:
+        description: 'Fail the build if Azure Artifact Signing is not configured'
+        required: false
+        type: boolean
+        default: false
   push:
     tags:
       - 'v*'
@@ -17,6 +23,9 @@ jobs:
   build-windows-x64:
     runs-on: windows-latest
     timeout-minutes: 120
+    permissions:
+      contents: read
+      id-token: write
     env:
       CARGO_INCREMENTAL: '0'
       CMAKE_BUILD_PARALLEL_LEVEL: '4'
@@ -103,17 +112,10 @@ jobs:
           python tools/obs_branding.py evidence | Set-Content -Path 'foundation/streamstrike-obs/build_x64/evidence.json' -Encoding UTF8
           if ($LASTEXITCODE -ne 0) { throw 'StreamStrike Windows build receipt verification failed.' }
 
-      - name: Stage StreamStrike-windows-x64.zip, smoke-test binaries, and write build-manifest.json
+      - name: Stage portable bundle and smoke-test binaries
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $meta = Get-Content -LiteralPath 'strike-app.json' -Raw | ConvertFrom-Json
-          $version = if ($env:GITHUB_REF -like 'refs/tags/v*') {
-            $env:GITHUB_REF.Substring('refs/tags/v'.Length)
-          } else {
-            $meta.version
-          }
-
           $installDir = Join-Path $PWD 'foundation/streamstrike-obs/build_x64/install'
           $faderLib = Join-Path $PWD 'foundation/streamstrike-obs/build_x64/libobs/streamstrike_fader.lib'
           $cliSrc = Join-Path $PWD 'target/release/streamstrike.exe'
@@ -158,6 +160,132 @@ jobs:
           & $cliExe show 'docs/evidence/demo.streamstrike' | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "streamstrike-cli.exe smoke test failed with exit code $LASTEXITCODE" }
 
+      - name: Check Windows signing configuration
+        id: sign_cfg
+        shell: pwsh
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT || secrets.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT || secrets.AZURE_SIGNING_ACCOUNT }}
+          AZURE_CERT_PROFILE: ${{ vars.AZURE_CERT_PROFILE || secrets.AZURE_CERT_PROFILE }}
+          REQUIRE_SIGNED: ${{ github.event.inputs.require_signed }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $clientId = "$env:AZURE_CLIENT_ID".Trim()
+          $tenantId = "$env:AZURE_TENANT_ID".Trim()
+          $clientSecret = "$env:AZURE_CLIENT_SECRET".Trim()
+          $endpoint = "$env:AZURE_SIGNING_ENDPOINT".Trim()
+          $account = "$env:AZURE_SIGNING_ACCOUNT".Trim()
+          $certProfile = "$env:AZURE_CERT_PROFILE".Trim()
+          $requireSigned = ("$env:REQUIRE_SIGNED".Trim().ToLowerInvariant() -eq 'true')
+
+          $hasCreds = ($clientId -ne '') -and ($tenantId -ne '') -and ($endpoint -ne '') -and ($account -ne '') -and ($certProfile -ne '')
+          $useOidc = ($clientSecret -eq '')
+
+          if ($hasCreds) {
+            "enabled=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            "use_oidc=$($useOidc.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            "endpoint=$endpoint" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            "account=$account" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            "profile=$certProfile" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            $mode = if ($useOidc) { 'OIDC' } else { 'Service Principal' }
+            Write-Host "Azure Artifact Signing enabled ($mode): account=$account profile=$certProfile endpoint=$endpoint"
+          } else {
+            "enabled=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            "use_oidc=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            "endpoint=" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            "account=" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            "profile=" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            if ($requireSigned) {
+              throw 'Azure Artifact Signing is required (require_signed=true) but required AZURE_* secrets/vars are not configured.'
+            }
+            Write-Host '::warning::Azure Artifact Signing not configured; building unsigned release artifacts.'
+          }
+
+      - name: Azure Login (OIDC)
+        if: steps.sign_cfg.outputs.enabled == 'true' && steps.sign_cfg.outputs.use_oidc == 'true'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          allow-no-subscriptions: ${{ secrets.AZURE_SUBSCRIPTION_ID == '' }}
+
+      - name: Sign staged Windows binaries (OIDC)
+        if: steps.sign_cfg.outputs.enabled == 'true' && steps.sign_cfg.outputs.use_oidc == 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ steps.sign_cfg.outputs.endpoint || vars.AZURE_SIGNING_ENDPOINT || secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ steps.sign_cfg.outputs.account || vars.AZURE_SIGNING_ACCOUNT || secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ steps.sign_cfg.outputs.profile || vars.AZURE_CERT_PROFILE || secrets.AZURE_CERT_PROFILE }}
+          files-folder: ${{ github.workspace }}\dist\StreamStrike-windows-x64
+          files-folder-filter: 'exe,msi'
+          files-folder-recurse: true
+          files: ${{ github.workspace }}\dist\StreamStrike-windows-x64\bin\64bit\obs.dll
+          file-digest: 'SHA256'
+          timestamp-rfc3161: 'http://timestamp.acs.microsoft.com'
+          timestamp-digest: 'SHA256'
+
+      - name: Sign staged Windows binaries (Service Principal)
+        if: steps.sign_cfg.outputs.enabled == 'true' && steps.sign_cfg.outputs.use_oidc != 'true'
+        uses: azure/artifact-signing-action@v2
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ steps.sign_cfg.outputs.endpoint || vars.AZURE_SIGNING_ENDPOINT || secrets.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ steps.sign_cfg.outputs.account || vars.AZURE_SIGNING_ACCOUNT || secrets.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ steps.sign_cfg.outputs.profile || vars.AZURE_CERT_PROFILE || secrets.AZURE_CERT_PROFILE }}
+          files-folder: ${{ github.workspace }}\dist\StreamStrike-windows-x64
+          files-folder-filter: 'exe,msi'
+          files-folder-recurse: true
+          files: ${{ github.workspace }}\dist\StreamStrike-windows-x64\bin\64bit\obs.dll
+          file-digest: 'SHA256'
+          timestamp-rfc3161: 'http://timestamp.acs.microsoft.com'
+          timestamp-digest: 'SHA256'
+
+      - name: Verify Authenticode signatures
+        if: steps.sign_cfg.outputs.enabled == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = Join-Path $PWD 'dist\StreamStrike-windows-x64'
+          $obsDll = Get-Item -LiteralPath (Join-Path $stage 'bin\64bit\obs.dll')
+          $binaries = @(Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object { $_.Extension -in @('.exe', '.msi') }) + @($obsDll)
+          if ($binaries.Count -eq 0) {
+            throw "No binaries found to verify in $stage"
+          }
+          foreach ($f in $binaries) {
+            $sig = Get-AuthenticodeSignature -LiteralPath $f.FullName
+            if ($sig.Status -ne 'Valid') {
+              throw "Authenticode signature invalid for $($f.FullName): Status=$($sig.Status) ($($sig.StatusMessage))"
+            }
+            Write-Host "Verified Authenticode signature: $($f.Name) -> $($sig.Status) ($($sig.SignerCertificate.Subject))"
+          }
+
+      - name: Write build-manifest.json and package StreamStrike-windows-x64.zip
+        shell: pwsh
+        env:
+          SIGNING_ENABLED: ${{ steps.sign_cfg.outputs.enabled }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $meta = Get-Content -LiteralPath 'strike-app.json' -Raw | ConvertFrom-Json
+          $version = if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $env:GITHUB_REF.Substring('refs/tags/v'.Length)
+          } else {
+            $meta.version
+          }
+
+          $faderLib = Join-Path $PWD 'foundation/streamstrike-obs/build_x64/libobs/streamstrike_fader.lib'
+          $dist = Join-Path $PWD 'dist'
+          $stage = Join-Path $dist 'StreamStrike-windows-x64'
+          $launcherExe = Join-Path $stage 'StreamStrike.exe'
+          $obsExe = Join-Path $stage 'bin/64bit/obs64.exe'
+          $obsDll = Join-Path $stage 'bin/64bit/obs.dll'
+          $cliExe = Join-Path $stage 'streamstrike-cli.exe'
+
           $launcherHash = (Get-FileHash -LiteralPath $launcherExe -Algorithm SHA256).Hash.ToLowerInvariant()
           $launcherSize = (Get-Item -LiteralPath $launcherExe).Length
           $obsExeHash = (Get-FileHash -LiteralPath $obsExe -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -181,6 +309,7 @@ jobs:
             upstream_commit = $meta.upstream_commit
             platform = 'windows-x64'
             binary_name = 'StreamStrike.exe'
+            signed = ($env:SIGNING_ENABLED -eq 'true')
             sha256 = $launcherHash
             size_bytes = $launcherSize
             engine_entrypoint = 'bin/64bit/obs64.exe'
