@@ -44,7 +44,7 @@ int main(int argc, char **argv)
 	check(resource.open(QIODevice::ReadOnly), "compiled master resource must be readable");
 	const QByteArray original = resource.readAll();
 	check(QCryptographicHash::hash(original, QCryptographicHash::Sha256).toHex() ==
-		      "86acca5004fbe90a471230159b452d3eb4a3663db30dac5d26523f43f470d926",
+		      "ea1db3fd552de57b80f36106a2188c48e0f06d1adbdd106ec3dda63c26ecd79a",
 	      "compiled master must be the existing published PNG without raster edits");
 	const QImage master = QImage::fromData(original).convertToFormat(QImage::Format_ARGB32_Premultiplied);
 	check(master.size() == QSize(1024, 1024), "master dimensions");

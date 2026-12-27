@@ -8,7 +8,7 @@ import struct
 import zlib
 
 PIN='f2aa9ce69caa7239ef26660b5889de4f53d9880e'
-MASTER='86acca5004fbe90a471230159b452d3eb4a3663db30dac5d26523f43f470d926'
+MASTER='ea1db3fd552de57b80f36106a2188c48e0f06d1adbdd106ec3dda63c26ecd79a'
 
 
 def sha256(data): return hashlib.sha256(data).hexdigest()
@@ -69,8 +69,9 @@ def matches_master(pixels, master):
             mx=int((gx+.5)*mw/64);my=int((gy+.5)*mh/64)
             offset=(my*mw+mx)*4;want=mrgba[offset:offset+4]
             if want[3]!=255:continue
-            # Compare only solid interiors, avoiding renderer-dependent edge interpolation.
-            if any(mrgba[((my+dy)*mw+mx+dx)*4:((my+dy)*mw+mx+dx)*4+4]!=want for dx,dy in [(-8,0),(8,0),(0,-8),(0,8)]):continue
+            # Compare smooth opaque interiors, avoiding renderer-dependent edge interpolation.
+            if any(mrgba[((my+dy)*mw+mx+dx)*4+3]!=255 for dx,dy in [(-4,0),(4,0),(0,-4),(0,4)]):continue
+            if any(abs(mrgba[((my+dy)*mw+mx+dx)*4+c]-want[c])>24 for dx,dy in [(-4,0),(4,0),(0,-4),(0,4)] for c in range(3)):continue
             x=int((gx+.5)*width/64);y=int((gy+.5)*height/64);got=rgba[(y*width+x)*4:(y*width+x)*4+4]
             if any(abs(a-b)>4 for a,b in zip(got,want)):return False
             checked+=1

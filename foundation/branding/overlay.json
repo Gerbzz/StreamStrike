@@ -273,12 +273,12 @@
                       {
                           "source":  "assets/branding/StreamStrike-logo.png",
                           "path":  "frontend/forms/images/streamstrike.png",
-                          "sha256":  "86acca5004fbe90a471230159b452d3eb4a3663db30dac5d26523f43f470d926"
+                          "sha256":  "ea1db3fd552de57b80f36106a2188c48e0f06d1adbdd106ec3dda63c26ecd79a"
                       },
                       {
                           "source":  "assets/branding/StreamStrike.ico",
                           "path":  "frontend/cmake/windows/streamstrike.ico",
-                          "sha256":  "82345e5afe338fdfbc51ba64a2181716a2f66bb9a0b25bbed294cab6079a888b"
+                          "sha256":  "bb014f3156c6dc94f6d8a05180ef3a6793b50638853ccd8b6dbcb98849e1f9fb"
                       },
                       {
                           "source":  "foundation/branding/StreamStrikeBranding.hpp",
@@ -293,7 +293,7 @@
                       {
                           "source":  "foundation/branding/StreamStrikeCapture.hpp",
                           "path":  "frontend/utility/StreamStrikeCapture.hpp",
-                          "sha256":  "27a85b40b53ebfa5ce3593c7a16b73ffe3f36194425dc5404e7c3a7ad0c65300"
+                          "sha256":  "a87a019111a40727f903d9dfd81ff83d5197e8548085dfad439cc59b3ab0c232"
                       },
                       {
                           "source":  "foundation/rust-fader/iec.rs",

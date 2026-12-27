@@ -238,7 +238,7 @@ inline bool schedule(QWidget *window, QSystemTrayIcon *tray)
 		}
 		const QByteArray bytes = resource.readAll();
 		const QByteArray hash = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex();
-		if (hash != "86acca5004fbe90a471230159b452d3eb4a3663db30dac5d26523f43f470d926") {
+		if (hash != "ea1db3fd552de57b80f36106a2188c48e0f06d1adbdd106ec3dda63c26ecd79a") {
 			fail("compiled master resource identity mismatch");
 			return;
 		}

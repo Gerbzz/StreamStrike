@@ -1,12 +1,11 @@
 {
   "app": "StreamStrike",
-  "created_utc": "2026-10-23",
-  "source": "Original SVG artwork created for this application at the user's request.",
-  "method": "Original manually authored SVG paths/polygons; geometry-only, two solid colors; no gradients, shadows, text, animal, embedded bitmap, stock artwork, or external references.",
-  "description": "Interlocking S ribbon with two broadcast arcs.",
-  "renderer": "Inkscape 1.4 (e7c3feb100, 2024-10-09), native SVG export at 1024 x 1024 pixels, transparent background opacity 0; no raster image editing.",
+  "created_utc": "2026-12-26",
+  "source": "Approved v2 instant-recognition PWDS Strike logo (brand-logos-v2/StreamStrike.png and StreamStrike.ico).",
+  "method": "512x512 transparent-corner RGBA v2 PNG upscaled via Pillow 12.3.0 LANCZOS to 1024x1024 RGBA for Qt tray badge coordinates, plus 7-size Windows ICO.",
+  "source_v2_png_sha256": "35b4b64880d401664650a593d1430baee3711d8f921e2fd17d2d7fa5855440bb",
   "license": "No additional licence grant stated",
-  "scope": "Product artwork in the README. Existing publisher marks, screenshots, runtime artwork, and packaged icons remain unchanged.",
+  "scope": "Product artwork in README, Qt application/window/tray icons, and Windows PE icon resources.",
   "assets": {
     "svg": {
       "path": "assets/branding/StreamStrike-logo.svg",
@@ -15,14 +14,56 @@
     },
     "png": {
       "path": "assets/branding/StreamStrike-logo.png",
-      "sha256": "86acca5004fbe90a471230159b452d3eb4a3663db30dac5d26523f43f470d926",
-      "git_blob_sha": "856e5f3624d017d049a46dfb5f2275b9415880d8",
+      "sha256": "ea1db3fd552de57b80f36106a2188c48e0f06d1adbdd106ec3dda63c26ecd79a",
+      "git_blob_sha": "1342b7913003700aac37106238b407f1197bcbf4",
       "dimensions": [
         1024,
         1024
       ],
       "mode": "RGBA",
-      "decoded_rgba_sha256": "2f39c3578eab88ceee0cd6927e0a18f26408c7e4b68ab77486fc8b7fbc9c3eaa"
+      "decoded_rgba_sha256": "9357074ab5d00d7c3f2017435ddf5a28001c484b2a7d56cf3110da0b93c58a3f"
+    },
+    "ico": {
+      "path": "assets/branding/StreamStrike.ico",
+      "sha256": "bb014f3156c6dc94f6d8a05180ef3a6793b50638853ccd8b6dbcb98849e1f9fb",
+      "git_blob_sha": "d6328c7381812b60bb12e5d88bbf27fdcf91f40a",
+      "sizes": [
+        16,
+        24,
+        32,
+        48,
+        64,
+        128,
+        256
+      ]
+    }
+  },
+  "previous_provenance": {
+    "app": "StreamStrike",
+    "created_utc": "2026-10-23",
+    "source": "Original SVG artwork created for this application at the user's request.",
+    "method": "Original manually authored SVG paths/polygons; geometry-only, two solid colors; no gradients, shadows, text, animal, embedded bitmap, stock artwork, or external references.",
+    "description": "Interlocking S ribbon with two broadcast arcs.",
+    "renderer": "Inkscape 1.4 (e7c3feb100, 2024-10-09), native SVG export at 1024 x 1024 pixels, transparent background opacity 0; no raster image editing.",
+    "license": "No additional licence grant stated",
+    "scope": "Product artwork in the README. Existing publisher marks, screenshots, runtime artwork, and packaged icons remain unchanged.",
+    "assets": {
+      "svg": {
+        "path": "assets/branding/StreamStrike-logo.svg",
+        "sha256": "33a15fe325fa49e925904c4785eadf00fbe181ca0eb9f13b5f09fe2b49554ae6",
+        "git_blob_sha": "425e0a0d031665788ea0b25ffac89f82e36d4340"
+      },
+      "png": {
+        "path": "assets/branding/StreamStrike-logo.png",
+        "sha256": "86acca5004fbe90a471230159b452d3eb4a3663db30dac5d26523f43f470d926",
+        "git_blob_sha": "856e5f3624d017d049a46dfb5f2275b9415880d8",
+        "dimensions": [
+          1024,
+          1024
+        ],
+        "mode": "RGBA",
+        "decoded_rgba_sha256": "2f39c3578eab88ceee0cd6927e0a18f26408c7e4b68ab77486fc8b7fbc9c3eaa"
+      }
     }
   }
 }

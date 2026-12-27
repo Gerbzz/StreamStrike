@@ -27,7 +27,7 @@ class NativeCapture(unittest.TestCase):
         (self.out/'state-paused.png').write_bytes(png(1024,1024,lambda x,y:(240,170,20,255)))
         (self.out/'native.png').write_bytes(png(800,500,lambda x,y:(x%256,y%256,(x+y)%256,255)))
         self.runtime={'status':'captured','kind':'native-window-framebuffer','platform':'xcb','title':'StreamStrike - OBS 33.0.3-streamstrike',
-         'width':800,'height':500,'resourceSHA256':'86acca5004fbe90a471230159b452d3eb4a3663db30dac5d26523f43f470d926',
+         'width':800,'height':500,'resourceSHA256':'ea1db3fd552de57b80f36106a2188c48e0f06d1adbdd106ec3dda63c26ecd79a',
          'nativeWindowId':'123','captureMethod':'QScreen::grabWindow(root,frameGeometry)','captureRegion':[0,0,800,500],
          'trayAvailable':True,'trayVisible':True,'iconStateProof':'actual-tray-object-presentation-only','capturedUTC':'2026-10-24T00:00:00.000Z'}
         self.build={'donor_commit':'f2aa9ce69caa7239ef26660b5889de4f53d9880e','overlay_sha256':'a'*64,'source_inventory_sha256':'b'*64,'executable_sha256':'c'*64,'runtime_inventory_sha256':'e'*64,'runtime_report_sha256':'f'*64}
