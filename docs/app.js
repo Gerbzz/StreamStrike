@@ -12,9 +12,9 @@ window.STRIKE_SITE_DATA = {
   captures: [
     {
       id: 'obs-foundation',
-      title: 'Native Qt 6 dark broadcast studio',
-      alt: 'Native StreamStrike dark-studio Qt 6 workspace showing Scenes, Sources, Audio Mixer, Scene Transitions, and Controls docks',
-      description: 'Verified native capture of StreamStrike running on OBS Studio Qt 6 with original SVG toolbars and StreamStrike window branding.',
+      title: 'PWDS Dark Studio broadcast workspace',
+      alt: 'Live Windows x64 StreamStrike PWDS Dark Studio workspace showing Scenes, Sources, Audio Mixer VU meters, Scene Transitions, and Broadcast Tally Controls',
+      description: 'Live Windows x64 capture of StreamStrike running the committed PWDS Dark Studio theme with WCAG AA contrast, live Audio Mixer VU meters, and Broadcast Tally Controls.',
     },
     {
       id: 'rust-iec-fader',
@@ -48,7 +48,7 @@ window.STRIKE_SITE_DATA = {
       summary: 'Pinned OBS Studio 33.0.3 core with WebGPU browser sources, D3D11 crash fixes, and VirtualCam safety.',
       headline: 'Full native OBS broadcast engine, pinned and verified.',
       about: 'Built directly on official OBS Studio 33.0.3 (obsproject/obs-studio@f2aa9ce6) with 29 stable fixes over 33.0.0, including Windows startup and D3D11 stale vertex-buffer crash fixes, Hybrid MP4 time-splitting fixes, YouTube AutoStop fixes, DeckLink audio stability, and VirtualCam DLL thread-safety.',
-      specs: { Upstream: 'OBS Studio 33.0.3', Commit: 'f2aa9ce69c', Frontend: 'Qt 6 Yami Dark', License: 'GPL-2.0-or-later' },
+      specs: { Upstream: 'OBS Studio 33.0.3', Commit: 'f2aa9ce69c', Frontend: 'PWDS Dark & Light Studio', License: 'GPL-2.0-or-later' },
       features: [
         { title: 'Hash-locked donor verification', text: 'tools/obs_foundation.py verifies upstream tags, submodules, and SHA-256 locks before building.' },
       ],
@@ -76,9 +76,9 @@ window.STRIKE_SITE_DATA = {
       useRealLogo: true,
       preview: 'assets/streamstrike-controls-deck.png',
       meta: 'Native Win32 GUI entrypoint · /SUBSYSTEM:WINDOWS',
-      summary: 'Zero-console root launcher with 7-size StreamStrike.ico that starts bin\\64bit\\obs64.exe cleanly.',
-      headline: 'One click from Windows Explorer or PWDS Strike Launcher.',
-      about: 'StreamStrikeLauncher.cpp compiles to a native Win32 GUI stub at the portable package root. It resolves bin\\64bit\\obs64.exe with the bin\\64bit working directory, forwards CLI arguments via CreateProcessW without shell parsing, and supports --streamstrike-launcher-check and --streamstrike-wait.',
+      summary: 'Zero-console root launcher with 7-size StreamStrike.ico and native .streamstrike project import.',
+      headline: 'One click from Windows Explorer, .streamstrike files, or PWDS Strike Launcher.',
+      about: 'StreamStrikeLauncher.cpp compiles to a native Win32 GUI stub at the portable package root. It resolves bin\\64bit\\obs64.exe, seeds PWDS Dark Studio on first run, imports .streamstrike project files via streamstrike-cli.exe install-obs straight into OBS scene collections, and supports --streamstrike-launcher-check, --streamstrike-import-check, and --streamstrike-wait.',
       specs: { Source: 'foundation/branding/win-launcher/', Target: 'bin\\64bit\\obs64.exe', Icon: '7-size Windows ICO', Subsystem: 'Win32 GUI (no console flash)' },
       features: [
         { title: 'Headless smoke check', text: 'Release CI runs StreamStrike.exe --streamstrike-launcher-check before packaging.' },
@@ -110,7 +110,7 @@ window.STRIKE_SITE_DATA = {
       summary: 'Approved v2 StreamStrike mark across window chrome, Windows PE resources, and three tray states.',
       headline: 'Clear visual status in the taskbar and system tray.',
       about: 'Wires the 1024×1024 master mark and 7-size StreamStrike.ico into StreamStrike.exe, obs64.exe, and Qt window/tray icons. Distinct Idle, Active (red badge), and Paused (amber knocked-out pause bars) tray states stay legible even on monochrome tray templates.',
-      specs: { Header: 'StreamStrikeBranding.hpp', States: 'Idle, Active, Paused', DesktopID: 'com.pwds.streamstrike', WindowTitle: 'StreamStrike - OBS 33.0.3-streamstrike' },
+      specs: { Header: 'StreamStrikeBranding.hpp', States: 'Idle, Active, Paused', DesktopID: 'com.pwds.StreamStrike', WindowTitle: 'StreamStrike 33.0.3' },
       features: [
         { title: 'High-contrast state cues', text: 'Paused state knocks out two pause bars rather than relying on color alone.' },
       ],

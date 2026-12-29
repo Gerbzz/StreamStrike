@@ -1,319 +1,608 @@
 {
-    "version":  1,
-    "donor_commit":  "f2aa9ce69caa7239ef26660b5889de4f53d9880e",
-    "replacements":  [
-                         {
-                             "path":  "frontend/OBSApp.cpp",
-                             "input_sha256":  "57ea335292e621f8edfd7dcf7c71a1465b5d39f5d6dad179dac0f6936e87c1f7",
-                             "output_sha256":  "27d273f3b29de0d769c352fde02b0f393ef97c42a8508ba4738cb78e869b0592",
-                             "edits":  [
-                                           {
-                                               "before":  "#include \"OBSApp.hpp\"",
-                                               "after":  "#include \"OBSApp.hpp\"\n#include \u003cutility/StreamStrikeBranding.hpp\u003e\n#include \u003cutility/StreamStrikeConfig.hpp\u003e",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "config_set_default_bool(appConfig, \"General\", \"EnableAutoUpdates\", true);",
-                                               "after":  "config_set_default_bool(appConfig, \"General\", \"EnableAutoUpdates\", false);",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "setWindowIcon(QIcon::fromTheme(\"obs\", QIcon(\":/res/images/obs.png\")));",
-                                               "after":  "setWindowIcon(StreamStrikeBranding::icon());",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "setDesktopFileName(\"com.obsproject.Studio\");",
-                                               "after":  "setDesktopFileName(\"com.pwds.StreamStrike\");",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "bool OBSApp::IsUpdaterDisabled()\n{\n\treturn opt_disable_updater;\n}",
-                                               "after":  "bool OBSApp::IsUpdaterDisabled()\n{\n\treturn true;\n}",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "\treturn os_get_config_path(path, size, name);",
-                                               "after":  "\treturn StreamStrikeConfig::getConfigPath(path, size, name);",
-                                               "count":  2
-                                           },
-                                           {
-                                               "before":  "\treturn os_get_config_path_ptr(name);",
-                                               "after":  "\treturn StreamStrikeConfig::getConfigPathPtr(name);",
-                                               "count":  2
-                                           }
-                                       ]
-                         },
-                         {
-                             "path":  "frontend/forms/obs.qrc",
-                             "input_sha256":  "95f170034de73f75fec140f347e1a90666508f61773f247ce0449093bf546a5c",
-                             "output_sha256":  "a768533a225fdd7f874fd73a33185189ecde95c059747bca4e40b8aefb2d0227",
-                             "edits":  [
-                                           {
-                                               "before":  "    \u003cfile\u003eimages/obs.png\u003c/file\u003e",
-                                               "after":  "    \u003cfile\u003eimages/obs.png\u003c/file\u003e\n    \u003cfile\u003eimages/streamstrike.png\u003c/file\u003e",
-                                               "count":  1
-                                           }
-                                       ]
-                         },
-                         {
-                             "path":  "frontend/widgets/OBSBasic.cpp",
-                             "input_sha256":  "bf42090d85df7a7cb43715206337e838dde1fef50b07ca222277ffcb7b3a9552",
-                             "output_sha256":  "49e14b6e1d460668e44cbf342d755eb56d4b3a2d140aac104b8526125d56c77e",
-                             "edits":  [
-                                           {
-                                               "before":  "#include \"OBSBasic.hpp\"",
-                                               "after":  "#include \"OBSBasic.hpp\"\n#include \u003cutility/StreamStrikeCapture.hpp\u003e",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "\tname \u003c\u003c \"OBS \";",
-                                               "after":  "\tname \u003c\u003c \"StreamStrike - OBS \";",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "\tApp()-\u003ehandlePluginLoadState();\n}",
-                                               "after":  "\tApp()-\u003ehandlePluginLoadState();\n\tStreamStrikeCapture::schedule(this, trayIcon.data());\n}",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "\tui-\u003esetupUi(this);",
-                                               "after":  "\tui-\u003esetupUi(this);\n\tsetWindowIcon(StreamStrikeBranding::icon());",
-                                               "count":  1
-                                           }
-                                       ]
-                         },
-                         {
-                             "path":  "frontend/widgets/OBSBasic.hpp",
-                             "input_sha256":  "a06050fdabfde658ae5f20d62551ae0cd73e24c1e8a5ba59a156fe5956c0361e",
-                             "output_sha256":  "d1b73b3f4c9a405388776a04ccf3661a58f68ea5f469772e210c09151cf5dbfc",
-                             "edits":  [
-                                           {
-                                               "before":  "#include \u003cQSystemTrayIcon\u003e",
-                                               "after":  "#include \u003cQSystemTrayIcon\u003e\n#include \u003cutility/StreamStrikeBranding.hpp\u003e",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "#ifdef __APPLE__\n\t\t\t\tQIcon trayMask = QIcon(\":/res/images/tray_active_macos.svg\");\n\t\t\t\ttrayMask.setIsMask(true);\n\t\t\t\ttrayIcon-\u003esetIcon(QIcon::fromTheme(\"obs-tray\", trayMask));\n#else\n\t\t\t\ttrayIcon-\u003esetIcon(\n\t\t\t\t\tQIcon::fromTheme(\"obs-tray-active\", QIcon(\":/res/images/tray_active.png\")));\n#endif",
-                                               "after":  "\t\t\t\ttrayIcon-\u003esetIcon(StreamStrikeBranding::trayIcon(StreamStrikeBranding::State::Active));",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "#ifdef __APPLE__\n\t\t\t\tQIcon trayIconFile = QIcon(\":/res/images/obs_macos.svg\");\n\t\t\t\ttrayIconFile.setIsMask(true);\n#else\n\t\t\t\tQIcon trayIconFile = QIcon(\":/res/images/obs.png\");\n#endif\n\t\t\t\ttrayIcon-\u003esetIcon(QIcon::fromTheme(\"obs-tray\", trayIconFile));",
-                                               "after":  "\t\t\t\ttrayIcon-\u003esetIcon(StreamStrikeBranding::trayIcon(StreamStrikeBranding::State::Idle));",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "#ifdef __APPLE__\n\t\t\t\tQIcon trayIconFile = QIcon(\":/res/images/obs_paused_macos.svg\");\n\t\t\t\ttrayIconFile.setIsMask(true);\n#else\n\t\t\t\tQIcon trayIconFile = QIcon(\":/res/images/obs_paused.png\");\n#endif\n\t\t\t\ttrayIcon-\u003esetIcon(QIcon::fromTheme(\"obs-tray-paused\", trayIconFile));",
-                                               "after":  "\t\t\t\ttrayIcon-\u003esetIcon(StreamStrikeBranding::trayIcon(StreamStrikeBranding::State::Paused));",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "#ifdef __APPLE__\n\t\t\t\tQIcon trayIconFile = QIcon(\":/res/images/tray_active_macos.svg\");\n\t\t\t\ttrayIconFile.setIsMask(true);\n#else\n\t\t\t\tQIcon trayIconFile = QIcon(\":/res/images/tray_active.png\");\n#endif\n\t\t\t\ttrayIcon-\u003esetIcon(QIcon::fromTheme(\"obs-tray-active\", trayIconFile));",
-                                               "after":  "\t\t\t\ttrayIcon-\u003esetIcon(StreamStrikeBranding::trayIcon(StreamStrikeBranding::State::Active));",
-                                               "count":  1
-                                           }
-                                       ]
-                         },
-                         {
-                             "path":  "frontend/widgets/OBSBasic_Recording.cpp",
-                             "input_sha256":  "da60bebe65c6268c2d6a615081c622ee115c305bbd7132a77b153976f4a24b38",
-                             "output_sha256":  "48d8bc17ba394a4eadfc1718b0b84ccfbb8e9812880c85098781674bbeeceb0d",
-                             "edits":  [
-                                           {
-                                               "before":  "#ifdef __APPLE__\n\t\t\tQIcon trayIconFile = QIcon(\":/res/images/obs_paused_macos.svg\");\n\t\t\ttrayIconFile.setIsMask(true);\n#else\n\t\t\tQIcon trayIconFile = QIcon(\":/res/images/obs_paused.png\");\n#endif\n\t\t\ttrayIcon-\u003esetIcon(QIcon::fromTheme(\"obs-tray-paused\", trayIconFile));",
-                                               "after":  "\t\t\ttrayIcon-\u003esetIcon(StreamStrikeBranding::trayIcon(StreamStrikeBranding::State::Paused));",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "#ifdef __APPLE__\n\t\t\tQIcon trayIconFile = QIcon(\":/res/images/tray_active_macos.svg\");\n\t\t\ttrayIconFile.setIsMask(true);\n#else\n\t\t\tQIcon trayIconFile = QIcon(\":/res/images/tray_active.png\");\n#endif\n\t\t\ttrayIcon-\u003esetIcon(QIcon::fromTheme(\"obs-tray-active\", trayIconFile));",
-                                               "after":  "\t\t\ttrayIcon-\u003esetIcon(StreamStrikeBranding::trayIcon(StreamStrikeBranding::State::Active));",
-                                               "count":  1
-                                           }
-                                       ]
-                         },
-                         {
-                             "path":  "frontend/widgets/OBSBasic_SysTray.cpp",
-                             "input_sha256":  "05afe3ae3f9941fe1627fe08baa96634c2d42218595966ccfcfc2c4580363211",
-                             "output_sha256":  "c36b11dd2994df22eaefdfc08ad2105d18a57936b847eb6d15583add8d1c9267",
-                             "edits":  [
-                                           {
-                                               "before":  "#ifdef __APPLE__\n\tQIcon trayIconFile = QIcon(\":/res/images/obs_macos.svg\");\n\ttrayIconFile.setIsMask(true);\n#else\n\tQIcon trayIconFile = QIcon(\":/res/images/obs.png\");\n#endif\n\ttrayIcon = new QSystemTrayIcon(QIcon::fromTheme(\"obs-tray\", trayIconFile), this);",
-                                               "after":  "\ttrayIcon = new QSystemTrayIcon(StreamStrikeBranding::trayIcon(), this);",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "trayIcon-\u003esetToolTip(\"OBS Studio\");",
-                                               "after":  "trayIcon-\u003esetToolTip(\"StreamStrike\");",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "trayIcon-\u003eshowMessage(\"OBS Studio\", text, icon, 10000);",
-                                               "after":  "trayIcon-\u003eshowMessage(\"StreamStrike\", text, icon, 10000);",
-                                               "count":  1
-                                           }
-                                       ]
-                         },
-                         {
-                             "path":  "frontend/utility/platform-windows.cpp",
-                             "input_sha256":  "ee30001c3662385a81c3f54e4f20fd34b9bdbebadecf19ea185d3b3316c011bf",
-                             "output_sha256":  "0a3d90b41c14a6aa90b469688fcf05a823bd7230e654c8388193e65ce379b07d",
-                             "edits":  [
-                                           {
-                                               "before":  "\t\tname = \"OBSStudioCore\";",
-                                               "after":  "\t\tname = \"StreamStrikeCore\";",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "\t\tname = \"OBSStudioPortable\";",
-                                               "after":  "\t\tname = \"StreamStrikePortable\";",
-                                               "count":  1
-                                           }
-                                       ]
-                         },
-                         {
-                             "path":  "frontend/utility/platform-x11.cpp",
-                             "input_sha256":  "b94046bb6742842376a5553e370dc417ac173b8b04c845596e736a37f5969296",
-                             "output_sha256":  "2ec6117b238b5c28cdf30fae546f410611e4d5f25a0de37db5b22cfb9b0a8758",
-                             "edits":  [
-                                           {
-                                               "before":  "\"/com/obsproject\"",
-                                               "after":  "\"/com/pwds/streamstrike\"",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "\"@/com/obsproject\"",
-                                               "after":  "\"@/com/pwds/streamstrike\"",
-                                               "count":  1
-                                           }
-                                       ]
-                         },
-                         {
-                             "path":  "frontend/cmake/windows/obs.rc.in",
-                             "input_sha256":  "961d2aa7933cf178c7d71bf789f84db4bcc777866904af399e709a60476944b0",
-                             "output_sha256":  "91e6187c0a7904e13dcbcf46421cfc899efd30a6be098a723f1eab3344b1e747",
-                             "edits":  [
-                                           {
-                                               "before":  "IDI_ICON1 ICON DISCARDABLE \"cmake/windows/obs-studio.ico\"",
-                                               "after":  "IDI_ICON1 ICON DISCARDABLE \"cmake/windows/streamstrike.ico\"",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "      VALUE \"CompanyName\", \"OBS\"\n      VALUE \"FileDescription\", \"OBS Studio\"",
-                                               "after":  "      VALUE \"CompanyName\", \"PWDS\"\n      VALUE \"FileDescription\", \"StreamStrike\"",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "      VALUE \"ProductName\", \"OBS Studio\"",
-                                               "after":  "      VALUE \"ProductName\", \"StreamStrike\"",
-                                               "count":  1
-                                           }
-                                       ]
-                         },
-                         {
-                             "path":  "cmake/linux/defaults.cmake",
-                             "input_sha256":  "21f2dd8f6c7d9383391be10a710784b2ab06cd158d7b3c1f1f1b32b026778e82",
-                             "output_sha256":  "a0f28e35cd2f2463ea3adf72b30f4cb3ea7f4a40980a8fdfdb2a3387c9b63712",
-                             "edits":  [
-                                           {
-                                               "before":  "  set(OBS_MODULE_RPATH \"$ORIGIN/;$ORIGIN/..\")",
-                                               "after":  "  set(OBS_MODULE_RPATH \"$ORIGIN/;$ORIGIN/..;$ORIGIN/../..\")",
-                                               "count":  1
-                                           }
-                                       ]
-                         },
-                         {
-                             "path":  "plugins/obs-browser/cmake/os-linux.cmake",
-                             "input_sha256":  "359496480bd5c4b254e4ca5e1310a82239a8fc6c5d14aa9380c15c884a6ddb46",
-                             "output_sha256":  "fa03af0578c2fd8f35a21bfb02e2759e96f0ee99313d4e34c84d4ad1b9b05244",
-                             "edits":  [
-                                           {
-                                               "before":  "set_target_properties(obs-browser PROPERTIES BUILD_RPATH \"$ORIGIN/\" INSTALL_RPATH \"$ORIGIN/\")",
-                                               "after":  "set_target_properties(obs-browser PROPERTIES BUILD_RPATH \"$ORIGIN/\" INSTALL_RPATH \"$ORIGIN/;$ORIGIN/../..\")",
-                                               "count":  1
-                                           }
-                                       ]
-                         },
-                         {
-                             "path":  "libobs/obs-audio-controls.c",
-                             "input_sha256":  "eb3eed166c8bd2b242fc774ce4b0a25b6b0704c96aa66901366f64cf3855e4ac",
-                             "output_sha256":  "457af7b183d77bb44c38cb9b3318f073e10652ee9f9c558f1a80999bc209d08e",
-                             "edits":  [
-                                           {
-                                               "before":  "static float iec_def_to_db(const float def)\n{\n\tif (def == 1.0f)\n\t\treturn 0.0f;\n\telse if (def \u003c= 0.0f)\n\t\treturn -INFINITY;\n\n\tfloat db;\n\n\tif (def \u003e= 0.75f)\n\t\tdb = (def - 1.0f) / 0.25f * 9.0f;\n\telse if (def \u003e= 0.5f)\n\t\tdb = (def - 0.75f) / 0.25f * 11.0f - 9.0f;\n\telse if (def \u003e= 0.3f)\n\t\tdb = (def - 0.5f) / 0.2f * 10.0f - 20.0f;\n\telse if (def \u003e= 0.15f)\n\t\tdb = (def - 0.3f) / 0.15f * 10.0f - 30.0f;\n\telse if (def \u003e= 0.075f)\n\t\tdb = (def - 0.15f) / 0.075f * 10.0f - 40.0f;\n\telse if (def \u003e= 0.025f)\n\t\tdb = (def - 0.075f) / 0.05f * 10.0f - 50.0f;\n\telse if (def \u003e= 0.001f)\n\t\tdb = (def - 0.025f) / 0.025f * 90.0f - 60.0f;\n\telse\n\t\tdb = -INFINITY;\n\n\treturn db;\n}\n\nstatic float iec_db_to_def(const float db)\n{\n\tif (db == 0.0f)\n\t\treturn 1.0f;\n\telse if (db == -INFINITY)\n\t\treturn 0.0f;\n\n\tfloat def;\n\n\tif (db \u003e= -9.0f)\n\t\tdef = (db + 9.0f) / 9.0f * 0.25f + 0.75f;\n\telse if (db \u003e= -20.0f)\n\t\tdef = (db + 20.0f) / 11.0f * 0.25f + 0.5f;\n\telse if (db \u003e= -30.0f)\n\t\tdef = (db + 30.0f) / 10.0f * 0.2f + 0.3f;\n\telse if (db \u003e= -40.0f)\n\t\tdef = (db + 40.0f) / 10.0f * 0.15f + 0.15f;\n\telse if (db \u003e= -50.0f)\n\t\tdef = (db + 50.0f) / 10.0f * 0.075f + 0.075f;\n\telse if (db \u003e= -60.0f)\n\t\tdef = (db + 60.0f) / 10.0f * 0.05f + 0.025f;\n\telse if (db \u003e= -114.0f)\n\t\tdef = (db + 150.0f) / 90.0f * 0.025f;\n\telse\n\t\tdef = 0.0f;\n\n\treturn def;\n}\n\n",
-                                               "after":  "/* Rust implements these two original conversions; fader storage/callbacks stay C. */\n#ifdef _MSC_VER\n#define STREAMSTRIKE_FADER_HIDDEN\n#else\n#define STREAMSTRIKE_FADER_HIDDEN __attribute__((visibility(\"hidden\")))\n#endif\nextern STREAMSTRIKE_FADER_HIDDEN float streamstrike_iec_def_to_db(float);\nextern STREAMSTRIKE_FADER_HIDDEN float streamstrike_iec_db_to_def(float);\n#define iec_def_to_db streamstrike_iec_def_to_db\n#define iec_db_to_def streamstrike_iec_db_to_def\n\n",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "static float cubic_def_to_db(const float def)\n{\n\tif (def == 1.0f)\n\t\treturn 0.0f;\n\telse if (def \u003c= 0.0f)\n\t\treturn -INFINITY;\n\n\treturn mul_to_db(def * def * def);\n}\n\nstatic float cubic_db_to_def(const float db)\n{\n\tif (db == 0.0f)\n\t\treturn 1.0f;\n\telse if (db == -INFINITY)\n\t\treturn 0.0f;\n\n\treturn cbrtf(db_to_mul(db));\n}\n\n",
-                                               "after":  "/* Original cubic conversion runtime in Rust; system libm/UCRT remains transitional FFI. */\n#ifndef STREAMSTRIKE_FADER_HIDDEN\n#ifdef _MSC_VER\n#define STREAMSTRIKE_FADER_HIDDEN\n#else\n#define STREAMSTRIKE_FADER_HIDDEN __attribute__((visibility(\"hidden\")))\n#endif\n#endif\nextern STREAMSTRIKE_FADER_HIDDEN float streamstrike_cubic_def_to_db(float);\n#define cubic_def_to_db streamstrike_cubic_def_to_db\nextern STREAMSTRIKE_FADER_HIDDEN float streamstrike_cubic_db_to_def(float);\n#define cubic_db_to_def streamstrike_cubic_db_to_def\n\n",
-                                               "count":  1
-                                           },
-                                           {
-                                               "before":  "#define LOG_OFFSET_DB 6.0f\n#define LOG_RANGE_DB 96.0f\n/* equals -log10f(LOG_OFFSET_DB) */\n#define LOG_OFFSET_VAL -0.77815125038364363f\n/* equals -log10f(-LOG_RANGE_DB + LOG_OFFSET_DB) */\n#define LOG_RANGE_VAL -2.00860017176191756f\n\nstatic float log_def_to_db(const float def)\n{\n\tif (def \u003e= 1.0f)\n\t\treturn 0.0f;\n\telse if (def \u003c= 0.0f)\n\t\treturn -INFINITY;\n\n\treturn -(LOG_RANGE_DB + LOG_OFFSET_DB) * powf((LOG_RANGE_DB + LOG_OFFSET_DB) / LOG_OFFSET_DB, -def) +\n\t       LOG_OFFSET_DB;\n}\n\nstatic float log_db_to_def(const float db)\n{\n\tif (db \u003e= 0.0f)\n\t\treturn 1.0f;\n\telse if (db \u003c= -96.0f)\n\t\treturn 0.0f;\n\n\treturn (-log10f(-db + LOG_OFFSET_DB) - LOG_RANGE_VAL) / (LOG_OFFSET_VAL - LOG_RANGE_VAL);\n}\n\n",
-                                               "after":  "/* Original log conversion runtime in Rust; system libm/UCRT remains transitional FFI. */\nextern STREAMSTRIKE_FADER_HIDDEN float streamstrike_log_def_to_db(float);\n#define log_def_to_db streamstrike_log_def_to_db\nextern STREAMSTRIKE_FADER_HIDDEN float streamstrike_log_db_to_def(float);\n#define log_db_to_def streamstrike_log_db_to_def\n\n",
-                                               "count":  1
-                                           }
-                                       ]
-                         },
-                         {
-                             "path":  "libobs/CMakeLists.txt",
-                             "input_sha256":  "962aa3a8be4e5579cdcb013bd0a6ff2d577f86bcd2c7691b7c212d5e045adc40",
-                             "output_sha256":  "aa7b25ed28434ad466cff010a72c871f1e1c9b63a5504a9c2fedee1828d15dba",
-                             "edits":  [
-                                           {
-                                               "before":  "target_export(libobs)",
-                                               "after":  "include(streamstrike-fader/StreamStrikeFader.cmake)\n\ntarget_export(libobs)",
-                                               "count":  1
-                                           }
-                                       ]
-                         }
-                     ],
-    "additions":  [
-                      {
-                          "source":  "assets/branding/StreamStrike-logo.png",
-                          "path":  "frontend/forms/images/streamstrike.png",
-                          "sha256":  "ea1db3fd552de57b80f36106a2188c48e0f06d1adbdd106ec3dda63c26ecd79a"
-                      },
-                      {
-                          "source":  "assets/branding/StreamStrike.ico",
-                          "path":  "frontend/cmake/windows/streamstrike.ico",
-                          "sha256":  "bb014f3156c6dc94f6d8a05180ef3a6793b50638853ccd8b6dbcb98849e1f9fb"
-                      },
-                      {
-                          "source":  "foundation/branding/StreamStrikeBranding.hpp",
-                          "path":  "frontend/utility/StreamStrikeBranding.hpp",
-                          "sha256":  "78b56915c69bb6b3e4a4797517691d243d6c4bbf5539c46d9e04265bfec64082"
-                      },
-                      {
-                          "source":  "foundation/branding/StreamStrikeConfig.hpp",
-                          "path":  "frontend/utility/StreamStrikeConfig.hpp",
-                          "sha256":  "28e221ec2b173ffe8a207eac1895fc599de04a5359c87dd6241b593b278ca140"
-                      },
-                      {
-                          "source":  "foundation/branding/StreamStrikeCapture.hpp",
-                          "path":  "frontend/utility/StreamStrikeCapture.hpp",
-                          "sha256":  "a87a019111a40727f903d9dfd81ff83d5197e8548085dfad439cc59b3ab0c232"
-                      },
-                      {
-                          "source":  "foundation/rust-fader/iec.rs",
-                          "path":  "libobs/streamstrike-fader/iec.rs",
-                          "sha256":  "ee44a45336eccc9089f9d53a839e2293bb2b14bc1bd68b571dd127515f521258"
-                      },
-                      {
-                          "source":  "foundation/rust-fader/StreamStrikeFader.cmake",
-                          "path":  "libobs/streamstrike-fader/StreamStrikeFader.cmake",
-                          "sha256":  "0b3cb986e8f415b8beb5a3994ee24d05a7e1a35271f69a6cb6519d57709f47ed"
-                      },
-                      {
-                          "source":  "foundation/rust-fader/build_fader.py",
-                          "path":  "libobs/streamstrike-fader/build_fader.py",
-                          "sha256":  "e3f67bae9b79babef656e0edefa34e2ab12138308e84ef8470d0016f039454be"
-                      },
-                      {
-                          "source":  "foundation/rust-fader/oracle.c",
-                          "path":  "libobs/streamstrike-fader/oracle.c",
-                          "sha256":  "52603a484d200798ab223049327e4dfca656e44523880cedf55516c2abbd08eb"
-                      }
-                  ]
+    "version": 1,
+    "donor_commit": "f2aa9ce69caa7239ef26660b5889de4f53d9880e",
+    "replacements": [
+        {
+            "path": "frontend/OBSApp.cpp",
+            "input_sha256": "57ea335292e621f8edfd7dcf7c71a1465b5d39f5d6dad179dac0f6936e87c1f7",
+            "output_sha256": "ecbcc8270a6d0c313ec7a76366604dfd1d051bf19ce398612637ef1ab247de6f",
+            "edits": [
+                {
+                    "before": "#include \"OBSApp.hpp\"",
+                    "after": "#include \"OBSApp.hpp\"\n#include <utility/StreamStrikeBranding.hpp>\n#include <utility/StreamStrikeConfig.hpp>",
+                    "count": 1
+                },
+                {
+                    "before": "config_set_default_bool(appConfig, \"General\", \"EnableAutoUpdates\", true);",
+                    "after": "config_set_default_bool(appConfig, \"General\", \"EnableAutoUpdates\", false);",
+                    "count": 1
+                },
+                {
+                    "before": "setWindowIcon(QIcon::fromTheme(\"obs\", QIcon(\":/res/images/obs.png\")));",
+                    "after": "setWindowIcon(StreamStrikeBranding::icon());",
+                    "count": 1
+                },
+                {
+                    "before": "setDesktopFileName(\"com.obsproject.Studio\");",
+                    "after": "setDesktopFileName(\"com.pwds.StreamStrike\");",
+                    "count": 1
+                },
+                {
+                    "before": "bool OBSApp::IsUpdaterDisabled()\n{\n\treturn opt_disable_updater;\n}",
+                    "after": "bool OBSApp::IsUpdaterDisabled()\n{\n\treturn true;\n}",
+                    "count": 1
+                },
+                {
+                    "before": "\treturn os_get_config_path(path, size, name);",
+                    "after": "\treturn StreamStrikeConfig::getConfigPath(path, size, name);",
+                    "count": 2
+                },
+                {
+                    "before": "\treturn os_get_config_path_ptr(name);",
+                    "after": "\treturn StreamStrikeConfig::getConfigPathPtr(name);",
+                    "count": 2
+                },
+                {
+                    "before": "\tif (portable_mode) {\n\t\tif (name && *name) {\n\t\t\treturn snprintf(path, size, CONFIG_PATH \"/%s\", name);\n\t\t} else {\n\t\t\treturn snprintf(path, size, CONFIG_PATH);\n\t\t}\n\t}",
+                    "after": "\tif (portable_mode && !StreamStrikeConfig::hasExplicitOverride()) {\n\t\tif (name && *name) {\n\t\t\treturn snprintf(path, size, CONFIG_PATH \"/%s\", name);\n\t\t} else {\n\t\t\treturn snprintf(path, size, CONFIG_PATH);\n\t\t}\n\t}",
+                    "count": 1
+                },
+                {
+                    "before": "\tif (portable_mode) {\n\t\tchar path[512];\n\n\t\tif (snprintf(path, sizeof(path), CONFIG_PATH \"/%s\", name) > 0) {",
+                    "after": "\tif (portable_mode && !StreamStrikeConfig::hasExplicitOverride()) {\n\t\tchar path[512];\n\n\t\tif (snprintf(path, sizeof(path), CONFIG_PATH \"/%s\", name) > 0) {",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/cmake/templates/ui-config.h.in",
+            "input_sha256": "c22c0372b3f7e69658aac8beb0abaefd03e6eba505e92ed9674ee53e655eb94e",
+            "output_sha256": "dbb653fe07e783ae20d72f6a6f1a8f467f15e636592876c2b75b838c7efd32c5",
+            "edits": [
+                {
+                    "before": "#define DEFAULT_THEME \"com.obsproject.Yami.Original\"",
+                    "after": "#define DEFAULT_THEME \"com.pwds.StreamStrike.DarkStudio\"",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/forms/obs.qrc",
+            "input_sha256": "95f170034de73f75fec140f347e1a90666508f61773f247ce0449093bf546a5c",
+            "output_sha256": "a768533a225fdd7f874fd73a33185189ecde95c059747bca4e40b8aefb2d0227",
+            "edits": [
+                {
+                    "before": "    <file>images/obs.png</file>",
+                    "after": "    <file>images/obs.png</file>\n    <file>images/streamstrike.png</file>",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/forms/OBSAbout.ui",
+            "input_sha256": "508154c6e20360784f4a503c7a624f008a14ced1273ccf690e11dd7780c57885",
+            "output_sha256": "6627677a36a5caaa71fea1f669b60438dd90846de88b155802453caecaf43fe3",
+            "edits": [
+                {
+                    "before": "<pixmap>:res/images/obs.png</pixmap>",
+                    "after": "<pixmap>:/res/images/streamstrike.png</pixmap>",
+                    "count": 1
+                },
+                {
+                    "before": "<string notr=\"true\">OBS Studio</string>",
+                    "after": "<string notr=\"true\">StreamStrike</string>",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/dialogs/OBSAbout.cpp",
+            "input_sha256": "c7e5966a3e7f2efb92be28c8384b844899659b97bfc1c7147f7cf3a55da17044",
+            "output_sha256": "bacaaa459846effab576de22b749721632d4773542909535f36fd8185a347733",
+            "edits": [
+                {
+                    "before": "\t\tui->donate->setText(\"&nbsp;&nbsp;<a href='https://obsproject.com/contribute'>\" + QTStr(\"About.Donate\") +\n\t\t\t\t    \"</a>\");",
+                    "after": "\t\tui->donate->setText(\"&nbsp;&nbsp;<a href='https://gerbzz.github.io/StreamStrike/'>\" + QTStr(\"About.Donate\") +\n\t\t\t\t    \"</a>\");",
+                    "count": 1
+                },
+                {
+                    "before": "\tui->getInvolved->setText(\"&nbsp;&nbsp;<a href='https://obsproject.com/developer-contributing'>\" +\n\t\t\t\t QTStr(\"About.GetInvolved\") + \"</a>\");",
+                    "after": "\tui->getInvolved->setText(\"&nbsp;&nbsp;<a href='https://github.com/Gerbzz/StreamStrike'>\" +\n\t\t\t\t QTStr(\"About.GetInvolved\") + \"</a>\");",
+                    "count": 1
+                },
+                {
+                    "before": "\tOBSBasic *main = OBSBasic::Get();\n\tif (main->patronJson.empty() && !main->patronJsonThread) {\n\t\tRemoteTextThread *thread =\n\t\t\tnew RemoteTextThread(\"https://obsproject.com/patreon/about-box.json\", \"application/json\");\n\t\tQObject::connect(thread, &RemoteTextThread::Result, main, &OBSBasic::UpdatePatronJson);\n\t\tQObject::connect(thread, &RemoteTextThread::Result, this, &OBSAbout::ShowAbout);\n\t\tmain->patronJsonThread.reset(thread);\n\t\tthread->start();\n\t} else {\n\t\tShowAbout();\n\t}",
+                    "after": "\tShowAbout();",
+                    "count": 1
+                },
+                {
+                    "before": "void OBSAbout::ShowAbout()\n{\n\tOBSBasic *main = OBSBasic::Get();\n\n\tif (main->patronJson.empty()) {\n\t\treturn;\n\t}\n\n\tstd::string error;\n\tJson json = Json::parse(main->patronJson, error);\n\tconst Json::array &patrons = json.array_items();\n\tQString text;\n\n\ttext += \"<h1>Top Patreon contributors:</h1>\";\n\ttext += \"<p style=\\\"font-size:16px;\\\">\";\n\tbool first = true;\n\tbool top = true;\n\n\tfor (const Json &patron : patrons) {\n\t\tstd::string name = patron[\"name\"].string_value();\n\t\tstd::string link = patron[\"link\"].string_value();\n\t\tint amount = patron[\"amount\"].int_value();\n\n\t\tif (top && amount < 5000) {\n\t\t\ttext += \"</p>\";\n\t\t\ttop = false;\n\t\t} else if (!first) {\n\t\t\ttext += \"<br/>\";\n\t\t}\n\n\t\tif (!link.empty()) {\n\t\t\ttext += \"<a href=\\\"\";\n\t\t\ttext += QT_UTF8(link.c_str()).toHtmlEscaped();\n\t\t\ttext += \"\\\">\";\n\t\t}\n\t\ttext += QT_UTF8(name.c_str()).toHtmlEscaped();\n\t\tif (!link.empty()) {\n\t\t\ttext += \"</a>\";\n\t\t}\n\n\t\tif (first) {\n\t\t\tfirst = false;\n\t\t}\n\t}\n\n\tui->textBrowser->setHtml(text);\n}",
+                    "after": "void OBSAbout::ShowAbout()\n{\n\tconst QString text = QStringLiteral(\n\t\t\"<h2>StreamStrike by PWDS</h2>\"\n\t\t\"<p>Desktop live-streaming and gameplay recording studio built on pinned \"\n\t\t\"<strong>OBS Studio 33.0.3</strong> (GPL-2.0-or-later) with bounded \"\n\t\t\"<code>#![no_std]</code> Rust audio faders, PWDS Dark &amp; Light Studio themes, \"\n\t\t\"and isolated <code>%APPDATA%\\\\StreamStrike</code> profiles.</p>\"\n\t\t\"<p>Published independently by Pro Web Dev Solutions (PWDS). \"\n\t\t\"StreamStrike is not affiliated with or endorsed by the OBS Project.</p>\");\n\tui->textBrowser->setHtml(text);\n}",
+                    "count": 1
+                },
+                {
+                    "before": "\tQString error = QTStr(\"About.Error\").arg(\"https://github.com/obsproject/obs-studio/blob/master/AUTHORS\");",
+                    "after": "\tQString error = QTStr(\"About.Error\").arg(\"https://github.com/Gerbzz/StreamStrike/blob/main/ATTRIBUTION.md\");",
+                    "count": 1
+                },
+                {
+                    "before": "\tQString error = QTStr(\"About.Error\").arg(\"https://github.com/obsproject/obs-studio/blob/master/COPYING\");",
+                    "after": "\tQString error = QTStr(\"About.Error\").arg(\"https://github.com/Gerbzz/StreamStrike/blob/main/evidence/upstream/COPYING\");",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/widgets/OBSBasic.cpp",
+            "input_sha256": "bf42090d85df7a7cb43715206337e838dde1fef50b07ca222277ffcb7b3a9552",
+            "output_sha256": "c2b55d9f42f4cc25e49cabaef0eca8d435644eb237bcaaa909494bf254fbf614",
+            "edits": [
+                {
+                    "before": "#include \"OBSBasic.hpp\"",
+                    "after": "#include \"OBSBasic.hpp\"\n#include <utility/StreamStrikeCapture.hpp>",
+                    "count": 1
+                },
+                {
+                    "before": "\tname << \"OBS \";\n\tif (previewProgramMode) {\n\t\tname << \"Studio \";\n\t}\n\n\tname << App()->GetVersionString(false);",
+                    "after": "\tname << \"StreamStrike\";\n\tif (previewProgramMode) {\n\t\tname << \" Studio\";\n\t}\n\n\tstd::string ver = App()->GetVersionString(false);\n\tconst std::string suffix(\"-streamstrike\");\n\tif (ver.size() > suffix.size() && ver.compare(ver.size() - suffix.size(), suffix.size(), suffix) == 0) {\n\t\tver.erase(ver.size() - suffix.size());\n\t}\n\tname << \" \" << ver;",
+                    "count": 1
+                },
+                {
+                    "before": "#if defined(_WIN32) || defined(__APPLE__)\n\tif (App()->IsUpdaterDisabled()) {\n\t\tui->actionCheckForUpdates->setEnabled(false);\n#if defined(_WIN32)\n\t\tui->actionRepair->setEnabled(false);\n#endif\n\t}\n#endif",
+                    "after": "#if defined(_WIN32) || defined(__APPLE__)\n\tif (App()->IsUpdaterDisabled()) {\n\t\tui->actionCheckForUpdates->setEnabled(false);\n\t\tui->actionCheckForUpdates->setVisible(false);\n#if defined(_WIN32)\n\t\tui->actionRepair->setEnabled(false);\n\t\tui->actionRepair->setVisible(false);\n#endif\n\t}\n#endif\n\tif (ui->actionDiscord) {\n\t\tui->actionDiscord->setVisible(false);\n\t}\n\tif (ui->actionUploadCurrentLog) {\n\t\tui->actionUploadCurrentLog->setVisible(false);\n\t}\n\tif (ui->actionUploadLastLog) {\n\t\tui->actionUploadLastLog->setVisible(false);\n\t}\n\tif (ui->actionUploadLastCrashLog) {\n\t\tui->actionUploadLastCrashLog->setVisible(false);\n\t}",
+                    "count": 1
+                },
+                {
+                    "before": "\tApp()->handlePluginLoadState();\n}",
+                    "after": "\tApp()->handlePluginLoadState();\n\tStreamStrikeCapture::schedule(this, trayIcon.data());\n}",
+                    "count": 1
+                },
+                {
+                    "before": "\tui->setupUi(this);",
+                    "after": "\tui->setupUi(this);\n\tsetWindowIcon(StreamStrikeBranding::icon());",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/widgets/OBSBasic.hpp",
+            "input_sha256": "a06050fdabfde658ae5f20d62551ae0cd73e24c1e8a5ba59a156fe5956c0361e",
+            "output_sha256": "d1b73b3f4c9a405388776a04ccf3661a58f68ea5f469772e210c09151cf5dbfc",
+            "edits": [
+                {
+                    "before": "#include <QSystemTrayIcon>",
+                    "after": "#include <QSystemTrayIcon>\n#include <utility/StreamStrikeBranding.hpp>",
+                    "count": 1
+                },
+                {
+                    "before": "#ifdef __APPLE__\n\t\t\t\tQIcon trayMask = QIcon(\":/res/images/tray_active_macos.svg\");\n\t\t\t\ttrayMask.setIsMask(true);\n\t\t\t\ttrayIcon->setIcon(QIcon::fromTheme(\"obs-tray\", trayMask));\n#else\n\t\t\t\ttrayIcon->setIcon(\n\t\t\t\t\tQIcon::fromTheme(\"obs-tray-active\", QIcon(\":/res/images/tray_active.png\")));\n#endif",
+                    "after": "\t\t\t\ttrayIcon->setIcon(StreamStrikeBranding::trayIcon(StreamStrikeBranding::State::Active));",
+                    "count": 1
+                },
+                {
+                    "before": "#ifdef __APPLE__\n\t\t\t\tQIcon trayIconFile = QIcon(\":/res/images/obs_macos.svg\");\n\t\t\t\ttrayIconFile.setIsMask(true);\n#else\n\t\t\t\tQIcon trayIconFile = QIcon(\":/res/images/obs.png\");\n#endif\n\t\t\t\ttrayIcon->setIcon(QIcon::fromTheme(\"obs-tray\", trayIconFile));",
+                    "after": "\t\t\t\ttrayIcon->setIcon(StreamStrikeBranding::trayIcon(StreamStrikeBranding::State::Idle));",
+                    "count": 1
+                },
+                {
+                    "before": "#ifdef __APPLE__\n\t\t\t\tQIcon trayIconFile = QIcon(\":/res/images/obs_paused_macos.svg\");\n\t\t\t\ttrayIconFile.setIsMask(true);\n#else\n\t\t\t\tQIcon trayIconFile = QIcon(\":/res/images/obs_paused.png\");\n#endif\n\t\t\t\ttrayIcon->setIcon(QIcon::fromTheme(\"obs-tray-paused\", trayIconFile));",
+                    "after": "\t\t\t\ttrayIcon->setIcon(StreamStrikeBranding::trayIcon(StreamStrikeBranding::State::Paused));",
+                    "count": 1
+                },
+                {
+                    "before": "#ifdef __APPLE__\n\t\t\t\tQIcon trayIconFile = QIcon(\":/res/images/tray_active_macos.svg\");\n\t\t\t\ttrayIconFile.setIsMask(true);\n#else\n\t\t\t\tQIcon trayIconFile = QIcon(\":/res/images/tray_active.png\");\n#endif\n\t\t\t\ttrayIcon->setIcon(QIcon::fromTheme(\"obs-tray-active\", trayIconFile));",
+                    "after": "\t\t\t\ttrayIcon->setIcon(StreamStrikeBranding::trayIcon(StreamStrikeBranding::State::Active));",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/widgets/OBSBasic_MainControls.cpp",
+            "input_sha256": "dd7103e5214ef0f9b7485477db1889c2feec42b42f5dbe8d5b3c711e5a449353",
+            "output_sha256": "95344a9f6ac6271b38dad701ece25c39487de57e028c8ac3f9f874fe6ee66990",
+            "edits": [
+                {
+                    "before": "\tRemoteTextThread *thread = new RemoteTextThread(\"https://obsproject.com/logs/upload\", \"text/plain\", ss.str());",
+                    "after": "\tUNUSED_PARAMETER(ss);\n\tui->menuLogFiles->setEnabled(true);\n\temit App()->logUploadFailed(uploadType, QStringLiteral(\"StreamStrike keeps logs local and never uploads fork logs to obsproject.com. Use Help -> Log Files -> Show Log Files.\"));",
+                    "count": 1
+                },
+                {
+                    "before": "\tlogUploadThread.reset(thread);\n\n\tconnect(thread, &RemoteTextThread::Result, this,\n\t\t[this, uploadType](const std::string &text, const std::string &error) {\n\t\t\tlogUploadFinished(text, error, uploadType);\n\t\t});\n\n\tlogUploadThread->start();",
+                    "after": "\treturn;",
+                    "count": 1
+                },
+                {
+                    "before": "\tQUrl url = QUrl(\"https://obsproject.com/help\", QUrl::TolerantMode);",
+                    "after": "\tQUrl url = QUrl(\"https://gerbzz.github.io/StreamStrike/\", QUrl::TolerantMode);",
+                    "count": 1
+                },
+                {
+                    "before": "\tQUrl url = QUrl(\"https://obsproject.com\", QUrl::TolerantMode);",
+                    "after": "\tQUrl url = QUrl(\"https://github.com/Gerbzz/StreamStrike\", QUrl::TolerantMode);",
+                    "count": 1
+                },
+                {
+                    "before": "\tQUrl url = QUrl(\"https://obsproject.com/discord\", QUrl::TolerantMode);",
+                    "after": "\tQUrl url = QUrl(\"https://github.com/Gerbzz/StreamStrike/issues\", QUrl::TolerantMode);",
+                    "count": 1
+                },
+                {
+                    "before": "\tQString addr(\"https://github.com/obsproject/obs-studio/releases\");\n\tQUrl url(QString(\"%1/%2\").arg(addr, obs_get_version_string()), QUrl::TolerantMode);",
+                    "after": "\tQUrl url(QStringLiteral(\"https://github.com/Gerbzz/StreamStrike/releases\"), QUrl::TolerantMode);",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/widgets/OBSBasic_Recording.cpp",
+            "input_sha256": "da60bebe65c6268c2d6a615081c622ee115c305bbd7132a77b153976f4a24b38",
+            "output_sha256": "48d8bc17ba394a4eadfc1718b0b84ccfbb8e9812880c85098781674bbeeceb0d",
+            "edits": [
+                {
+                    "before": "#ifdef __APPLE__\n\t\t\tQIcon trayIconFile = QIcon(\":/res/images/obs_paused_macos.svg\");\n\t\t\ttrayIconFile.setIsMask(true);\n#else\n\t\t\tQIcon trayIconFile = QIcon(\":/res/images/obs_paused.png\");\n#endif\n\t\t\ttrayIcon->setIcon(QIcon::fromTheme(\"obs-tray-paused\", trayIconFile));",
+                    "after": "\t\t\ttrayIcon->setIcon(StreamStrikeBranding::trayIcon(StreamStrikeBranding::State::Paused));",
+                    "count": 1
+                },
+                {
+                    "before": "#ifdef __APPLE__\n\t\t\tQIcon trayIconFile = QIcon(\":/res/images/tray_active_macos.svg\");\n\t\t\ttrayIconFile.setIsMask(true);\n#else\n\t\t\tQIcon trayIconFile = QIcon(\":/res/images/tray_active.png\");\n#endif\n\t\t\ttrayIcon->setIcon(QIcon::fromTheme(\"obs-tray-active\", trayIconFile));",
+                    "after": "\t\t\ttrayIcon->setIcon(StreamStrikeBranding::trayIcon(StreamStrikeBranding::State::Active));",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/widgets/OBSBasic_SysTray.cpp",
+            "input_sha256": "05afe3ae3f9941fe1627fe08baa96634c2d42218595966ccfcfc2c4580363211",
+            "output_sha256": "c36b11dd2994df22eaefdfc08ad2105d18a57936b847eb6d15583add8d1c9267",
+            "edits": [
+                {
+                    "before": "#ifdef __APPLE__\n\tQIcon trayIconFile = QIcon(\":/res/images/obs_macos.svg\");\n\ttrayIconFile.setIsMask(true);\n#else\n\tQIcon trayIconFile = QIcon(\":/res/images/obs.png\");\n#endif\n\ttrayIcon = new QSystemTrayIcon(QIcon::fromTheme(\"obs-tray\", trayIconFile), this);",
+                    "after": "\ttrayIcon = new QSystemTrayIcon(StreamStrikeBranding::trayIcon(), this);",
+                    "count": 1
+                },
+                {
+                    "before": "trayIcon->setToolTip(\"OBS Studio\");",
+                    "after": "trayIcon->setToolTip(\"StreamStrike\");",
+                    "count": 1
+                },
+                {
+                    "before": "trayIcon->showMessage(\"OBS Studio\", text, icon, 10000);",
+                    "after": "trayIcon->showMessage(\"StreamStrike\", text, icon, 10000);",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/utility/platform-windows.cpp",
+            "input_sha256": "ee30001c3662385a81c3f54e4f20fd34b9bdbebadecf19ea185d3b3316c011bf",
+            "output_sha256": "0a3d90b41c14a6aa90b469688fcf05a823bd7230e654c8388193e65ce379b07d",
+            "edits": [
+                {
+                    "before": "\t\tname = \"OBSStudioCore\";",
+                    "after": "\t\tname = \"StreamStrikeCore\";",
+                    "count": 1
+                },
+                {
+                    "before": "\t\tname = \"OBSStudioPortable\";",
+                    "after": "\t\tname = \"StreamStrikePortable\";",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/utility/platform-x11.cpp",
+            "input_sha256": "b94046bb6742842376a5553e370dc417ac173b8b04c845596e736a37f5969296",
+            "output_sha256": "2ec6117b238b5c28cdf30fae546f410611e4d5f25a0de37db5b22cfb9b0a8758",
+            "edits": [
+                {
+                    "before": "\"/com/obsproject\"",
+                    "after": "\"/com/pwds/streamstrike\"",
+                    "count": 1
+                },
+                {
+                    "before": "\"@/com/obsproject\"",
+                    "after": "\"@/com/pwds/streamstrike\"",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/cmake/windows/obs.rc.in",
+            "input_sha256": "961d2aa7933cf178c7d71bf789f84db4bcc777866904af399e709a60476944b0",
+            "output_sha256": "91e6187c0a7904e13dcbcf46421cfc899efd30a6be098a723f1eab3344b1e747",
+            "edits": [
+                {
+                    "before": "IDI_ICON1 ICON DISCARDABLE \"cmake/windows/obs-studio.ico\"",
+                    "after": "IDI_ICON1 ICON DISCARDABLE \"cmake/windows/streamstrike.ico\"",
+                    "count": 1
+                },
+                {
+                    "before": "      VALUE \"CompanyName\", \"OBS\"\n      VALUE \"FileDescription\", \"OBS Studio\"",
+                    "after": "      VALUE \"CompanyName\", \"PWDS\"\n      VALUE \"FileDescription\", \"StreamStrike\"",
+                    "count": 1
+                },
+                {
+                    "before": "      VALUE \"ProductName\", \"OBS Studio\"",
+                    "after": "      VALUE \"ProductName\", \"StreamStrike\"",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/data/locale/en-US.ini",
+            "input_sha256": "475995992fde014e6abb52293435c50892726c66d62e0c9857b62779dc8f7cb3",
+            "output_sha256": "4956ce0a4f106e4c0b9d06fddf5a3cfe41d612923038149ae34d2727bcb2430d",
+            "edits": [
+                {
+                    "before": "CrashHandling.Dialog.Title=\"OBS Studio Crash Detected\"",
+                    "after": "CrashHandling.Dialog.Title=\"StreamStrike Recovery Detected\"",
+                    "count": 1
+                },
+                {
+                    "before": "CrashHandling.Labels.Text=\"OBS Studio did not properly shut down.\\n\\nRun in Safe Mode (third-party plugins, scripting, and WebSockets disabled)?\"",
+                    "after": "CrashHandling.Labels.Text=\"StreamStrike did not shut down cleanly.\\n\\nLaunch in Safe Mode (third-party plugins, scripting, and WebSockets disabled)?\"",
+                    "count": 1
+                },
+                {
+                    "before": "CrashHandling.Labels.PrivacyNotice=\"You can also choose to automatically upload the most recent crash report to the OBSProject.<br /><br />Please read the <a href='https://obsproject.com/privacy-policy'>Privacy Policy</a> before uploading any files and pay special attention to the parts regarding file uploads.\"",
+                    "after": "CrashHandling.Labels.PrivacyNotice=\"Crash reports stay local inside your StreamStrike profile folder. Open Help \u2192 Crash Reports \u2192 Show Crash Reports to inspect or share them with PWDS support.\"",
+                    "count": 1
+                },
+                {
+                    "before": "PluginFailure.Labels.Text=\"OBS Studio was not able to load all third-party plugins.\\n\\nMore details are available in the plugin manager.\"",
+                    "after": "PluginFailure.Labels.Text=\"StreamStrike could not load all third-party plugins.\\n\\nMore details are available in the Plugin Manager.\"",
+                    "count": 1
+                },
+                {
+                    "before": "SafeMode.Restart=\"Do you want to restart OBS in Safe Mode (third-party plugins, scripting, and WebSockets disabled)?\"",
+                    "after": "SafeMode.Restart=\"Restart StreamStrike in Safe Mode (third-party plugins, scripting, and WebSockets disabled)?\"",
+                    "count": 1
+                },
+                {
+                    "before": "SafeMode.RestartNormal=\"Do you want to restart OBS in Normal Mode?\"",
+                    "after": "SafeMode.RestartNormal=\"Restart StreamStrike in Normal Mode?\"",
+                    "count": 1
+                },
+                {
+                    "before": "LogUploadDialog.Title=\"OBS Studio Log File Upload\"",
+                    "after": "LogUploadDialog.Title=\"StreamStrike Local Log Files\"",
+                    "count": 1
+                },
+                {
+                    "before": "LogUploadDialog.Labels.PrivacyNotice=\"Please read the <a href='https://obsproject.com/privacy-policy'>Privacy Policy</a> and its section regarding file uploads before uploading any files.\"",
+                    "after": "LogUploadDialog.Labels.PrivacyNotice=\"StreamStrike keeps log files local inside your isolated profile folder and never uploads fork logs to external servers.\"",
+                    "count": 1
+                },
+                {
+                    "before": "SourceLeak.Text=\"There was a problem while changing scene collections and some sources could not be unloaded. This issue is typically caused by plugins that are not releasing resources properly. Please ensure that any plugins you are using are up to date.\\n\\nOBS Studio will now exit to prevent any potential data corruption.\"",
+                    "after": "SourceLeak.Text=\"Some sources could not be unloaded while switching scene collections. Ensure any third-party plugins are up to date.\\n\\nStreamStrike will now exit safely to prevent data corruption.\"",
+                    "count": 1
+                },
+                {
+                    "before": "Basic.MainMenu.Help.HelpPortal=\"Help &Portal\"",
+                    "after": "Basic.MainMenu.Help.HelpPortal=\"StreamStrike &Guide\"",
+                    "count": 1
+                },
+                {
+                    "before": "Basic.MainMenu.Help.Website=\"Visit &Website\"",
+                    "after": "Basic.MainMenu.Help.Website=\"StreamStrike on &GitHub\"",
+                    "count": 1
+                },
+                {
+                    "before": "Basic.MainMenu.Help.Discord=\"Join &Discord Server\"",
+                    "after": "Basic.MainMenu.Help.Discord=\"Report an &Issue\"",
+                    "count": 1
+                },
+                {
+                    "before": "Basic.MainMenu.Help.About=\"&About\"",
+                    "after": "Basic.MainMenu.Help.About=\"&About StreamStrike\"",
+                    "count": 1
+                },
+                {
+                    "before": "Basic.Settings.General.HideOBSWindowsFromCapture.Tooltip=\"This setting will hide all non-projector OBS Studio windows from being captured by OBS and affects \\nother applications, such as conferencing, screen sharing, remote support, screenshots, and other capture software.\"",
+                    "after": "Basic.Settings.General.HideOBSWindowsFromCapture.Tooltip=\"Hides non-projector StreamStrike windows from display capture, screen sharing, and screenshot tools.\"",
+                    "count": 1
+                },
+                {
+                    "before": "Basic.Settings.General.HideOBSWindowsFromCapture.Message=\"Enabling this option hides all non-projector OBS Studio windows from being captured by OBS and affects other applications, such as conferencing, screen sharing, remote support, screenshots, and other capture software.\"",
+                    "after": "Basic.Settings.General.HideOBSWindowsFromCapture.Message=\"Enabling this option hides non-projector StreamStrike windows from display capture, screen sharing, and screenshot tools.\"",
+                    "count": 1
+                },
+                {
+                    "before": "Basic.AudioMixer.HiddenTotal=\"%1 hidden\"",
+                    "after": "Basic.AudioMixer.HiddenTotal=\"%1 hidden tracks\"",
+                    "count": 1
+                },
+                {
+                    "before": "NoSources.Label=\"You don't have any sources.\\nClick the + button below,\\nor right click here to add one.\"",
+                    "after": "NoSources.Label=\"Stage ready \u2014 no sources yet.\\nClick + below or right-click here\\nto add Display, Camera, or Audio.\"",
+                    "count": 1
+                },
+                {
+                    "before": "About.Info=\"OBS Studio is a free and open source video recording and live streaming software.\"",
+                    "after": "About.Info=\"StreamStrike is a free, open-source live streaming and recording studio published by PWDS, built on OBS Studio 33.0.3 (GPL-2.0-or-later).\"",
+                    "count": 1
+                },
+                {
+                    "before": "About.Donate=\"Make a Contribution\"",
+                    "after": "About.Donate=\"StreamStrike Website\"",
+                    "count": 1
+                },
+                {
+                    "before": "About.GetInvolved=\"Get Involved\"",
+                    "after": "About.GetInvolved=\"GitHub Repository\"",
+                    "count": 1
+                },
+                {
+                    "before": "About.Contribute=\"Support the OBS Project\"",
+                    "after": "About.Contribute=\"StreamStrike Project & Attribution (PWDS)\"",
+                    "count": 1
+                },
+                {
+                    "before": "OBSStudio=\"OBS Studio\"",
+                    "after": "OBSStudio=\"StreamStrike\"",
+                    "count": 1
+                },
+                {
+                    "before": "NeedsRestart=\"OBS Studio needs to be restarted. Do you want to restart now?\"",
+                    "after": "NeedsRestart=\"StreamStrike needs to restart to apply these changes. Restart now?\"",
+                    "count": 1
+                },
+                {
+                    "before": "ContextBar.NoSelectedSource=\"No source selected\"",
+                    "after": "ContextBar.NoSelectedSource=\"Select a source\"",
+                    "count": 1
+                },
+                {
+                    "before": "PluginManager.Restart=\"OBS Studio must be restarted to apply plugin changes\"",
+                    "after": "PluginManager.Restart=\"Restart StreamStrike to apply plugin changes\"",
+                    "count": 1
+                },
+                {
+                    "before": "PluginManager.Section.Errors.Description=\"These plugins failed to load. Make sure they are up to date and compatible with this version of OBS Studio.\"",
+                    "after": "PluginManager.Section.Errors.Description=\"These plugins failed to load. Confirm they are compatible with StreamStrike (OBS 33.0.3 ABI).\"",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/data/themes/Yami.obt",
+            "input_sha256": "a1e802c77950da72d48b0185e0e47fc2beb7e099667d38ac00f16a4748d23b2b",
+            "output_sha256": "daa92d3b2a64c359765adc31f680be5d9aa3e8e56032834394ed7f40d88a6e23",
+            "edits": [
+                {
+                    "before": "idian--Row.hover > idian--CheckBox.row-buddy::indicator\nidian--Row.hover > idian--CheckBox.row-buddy.checked::indicator {",
+                    "after": "idian--Row.hover > idian--CheckBox.row-buddy::indicator,\nidian--Row.hover > idian--CheckBox.row-buddy.checked::indicator {",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/data/themes/Yami_Default.ovt",
+            "input_sha256": "3ff440ed3eafb2ef20a2c93b73f7a8d9d9b978d4955a6cc5c5f3a3a8e0883e6f",
+            "output_sha256": "4f16230b89d5b07c098cb60143257f0ac872e3cad954d6876645044b712e888e",
+            "edits": [
+                {
+                    "before": "/* ------------------------------------------------------------------------- *\n *                                                                           *\n *                                 IMPORTANT                                 *\n *                                                                           *\n * ------------------------------------------------------------------------- *\n *                                                                           *\n * This is a stub Variant Theme for Yami named Default to populate the style\n * dropdown.\n *\n * If you are developing a custom theme it is HIGHLY RECOMMENDED that you\n * use Yami as a Base and apply your changes in a Variant Theme (.ovt).\n *\n * You can learn more about OBS Studio's theme system on our GitHub wiki:\n * https://github.com/obsproject/obs-studio/wiki/OBS-Studio-Theme-System\n *                                                                           *\n * ------------------------------------------------------------------------- */\n\n@OBSThemeMeta {\n    name: 'Default';\n    id: 'com.obsproject.Yami.Original';\n    extends: 'com.obsproject.Yami';\n    author: 'Warchamp7';\n    dark: 'true';\n}\n",
+                    "after": "/* ------------------------------------------------------------------------- *\n * StreamStrike Default Theme Variant Bridge                                 *\n *                                                                           *\n * Maps the default Yami variant slot (com.obsproject.Yami.Original) onto    *\n * PWDS Dark Studio so fresh profiles and prebuilt OBS 33.0.3 runtimes       *\n * immediately render StreamStrike's committed PWDS Dark Studio palette.     *\n * ------------------------------------------------------------------------- */\n\n@OBSThemeMeta {\n    name: 'Default (PWDS Dark Studio)';\n    id: 'com.obsproject.Yami.Original';\n    extends: 'com.pwds.StreamStrike.DarkStudio';\n    author: 'PWDS';\n    dark: 'true';\n}\n",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "cmake/linux/defaults.cmake",
+            "input_sha256": "21f2dd8f6c7d9383391be10a710784b2ab06cd158d7b3c1f1f1b32b026778e82",
+            "output_sha256": "a0f28e35cd2f2463ea3adf72b30f4cb3ea7f4a40980a8fdfdb2a3387c9b63712",
+            "edits": [
+                {
+                    "before": "  set(OBS_MODULE_RPATH \"$ORIGIN/;$ORIGIN/..\")",
+                    "after": "  set(OBS_MODULE_RPATH \"$ORIGIN/;$ORIGIN/..;$ORIGIN/../..\")",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "plugins/obs-browser/cmake/os-linux.cmake",
+            "input_sha256": "359496480bd5c4b254e4ca5e1310a82239a8fc6c5d14aa9380c15c884a6ddb46",
+            "output_sha256": "fa03af0578c2fd8f35a21bfb02e2759e96f0ee99313d4e34c84d4ad1b9b05244",
+            "edits": [
+                {
+                    "before": "set_target_properties(obs-browser PROPERTIES BUILD_RPATH \"$ORIGIN/\" INSTALL_RPATH \"$ORIGIN/\")",
+                    "after": "set_target_properties(obs-browser PROPERTIES BUILD_RPATH \"$ORIGIN/\" INSTALL_RPATH \"$ORIGIN/;$ORIGIN/../..\")",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "libobs/obs-audio-controls.c",
+            "input_sha256": "eb3eed166c8bd2b242fc774ce4b0a25b6b0704c96aa66901366f64cf3855e4ac",
+            "output_sha256": "457af7b183d77bb44c38cb9b3318f073e10652ee9f9c558f1a80999bc209d08e",
+            "edits": [
+                {
+                    "before": "static float iec_def_to_db(const float def)\n{\n\tif (def == 1.0f)\n\t\treturn 0.0f;\n\telse if (def <= 0.0f)\n\t\treturn -INFINITY;\n\n\tfloat db;\n\n\tif (def >= 0.75f)\n\t\tdb = (def - 1.0f) / 0.25f * 9.0f;\n\telse if (def >= 0.5f)\n\t\tdb = (def - 0.75f) / 0.25f * 11.0f - 9.0f;\n\telse if (def >= 0.3f)\n\t\tdb = (def - 0.5f) / 0.2f * 10.0f - 20.0f;\n\telse if (def >= 0.15f)\n\t\tdb = (def - 0.3f) / 0.15f * 10.0f - 30.0f;\n\telse if (def >= 0.075f)\n\t\tdb = (def - 0.15f) / 0.075f * 10.0f - 40.0f;\n\telse if (def >= 0.025f)\n\t\tdb = (def - 0.075f) / 0.05f * 10.0f - 50.0f;\n\telse if (def >= 0.001f)\n\t\tdb = (def - 0.025f) / 0.025f * 90.0f - 60.0f;\n\telse\n\t\tdb = -INFINITY;\n\n\treturn db;\n}\n\nstatic float iec_db_to_def(const float db)\n{\n\tif (db == 0.0f)\n\t\treturn 1.0f;\n\telse if (db == -INFINITY)\n\t\treturn 0.0f;\n\n\tfloat def;\n\n\tif (db >= -9.0f)\n\t\tdef = (db + 9.0f) / 9.0f * 0.25f + 0.75f;\n\telse if (db >= -20.0f)\n\t\tdef = (db + 20.0f) / 11.0f * 0.25f + 0.5f;\n\telse if (db >= -30.0f)\n\t\tdef = (db + 30.0f) / 10.0f * 0.2f + 0.3f;\n\telse if (db >= -40.0f)\n\t\tdef = (db + 40.0f) / 10.0f * 0.15f + 0.15f;\n\telse if (db >= -50.0f)\n\t\tdef = (db + 50.0f) / 10.0f * 0.075f + 0.075f;\n\telse if (db >= -60.0f)\n\t\tdef = (db + 60.0f) / 10.0f * 0.05f + 0.025f;\n\telse if (db >= -114.0f)\n\t\tdef = (db + 150.0f) / 90.0f * 0.025f;\n\telse\n\t\tdef = 0.0f;\n\n\treturn def;\n}\n\n",
+                    "after": "/* Rust implements these two original conversions; fader storage/callbacks stay C. */\n#ifdef _MSC_VER\n#define STREAMSTRIKE_FADER_HIDDEN\n#else\n#define STREAMSTRIKE_FADER_HIDDEN __attribute__((visibility(\"hidden\")))\n#endif\nextern STREAMSTRIKE_FADER_HIDDEN float streamstrike_iec_def_to_db(float);\nextern STREAMSTRIKE_FADER_HIDDEN float streamstrike_iec_db_to_def(float);\n#define iec_def_to_db streamstrike_iec_def_to_db\n#define iec_db_to_def streamstrike_iec_db_to_def\n\n",
+                    "count": 1
+                },
+                {
+                    "before": "static float cubic_def_to_db(const float def)\n{\n\tif (def == 1.0f)\n\t\treturn 0.0f;\n\telse if (def <= 0.0f)\n\t\treturn -INFINITY;\n\n\treturn mul_to_db(def * def * def);\n}\n\nstatic float cubic_db_to_def(const float db)\n{\n\tif (db == 0.0f)\n\t\treturn 1.0f;\n\telse if (db == -INFINITY)\n\t\treturn 0.0f;\n\n\treturn cbrtf(db_to_mul(db));\n}\n\n",
+                    "after": "/* Original cubic conversion runtime in Rust; system libm/UCRT remains transitional FFI. */\n#ifndef STREAMSTRIKE_FADER_HIDDEN\n#ifdef _MSC_VER\n#define STREAMSTRIKE_FADER_HIDDEN\n#else\n#define STREAMSTRIKE_FADER_HIDDEN __attribute__((visibility(\"hidden\")))\n#endif\n#endif\nextern STREAMSTRIKE_FADER_HIDDEN float streamstrike_cubic_def_to_db(float);\n#define cubic_def_to_db streamstrike_cubic_def_to_db\nextern STREAMSTRIKE_FADER_HIDDEN float streamstrike_cubic_db_to_def(float);\n#define cubic_db_to_def streamstrike_cubic_db_to_def\n\n",
+                    "count": 1
+                },
+                {
+                    "before": "#define LOG_OFFSET_DB 6.0f\n#define LOG_RANGE_DB 96.0f\n/* equals -log10f(LOG_OFFSET_DB) */\n#define LOG_OFFSET_VAL -0.77815125038364363f\n/* equals -log10f(-LOG_RANGE_DB + LOG_OFFSET_DB) */\n#define LOG_RANGE_VAL -2.00860017176191756f\n\nstatic float log_def_to_db(const float def)\n{\n\tif (def >= 1.0f)\n\t\treturn 0.0f;\n\telse if (def <= 0.0f)\n\t\treturn -INFINITY;\n\n\treturn -(LOG_RANGE_DB + LOG_OFFSET_DB) * powf((LOG_RANGE_DB + LOG_OFFSET_DB) / LOG_OFFSET_DB, -def) +\n\t       LOG_OFFSET_DB;\n}\n\nstatic float log_db_to_def(const float db)\n{\n\tif (db >= 0.0f)\n\t\treturn 1.0f;\n\telse if (db <= -96.0f)\n\t\treturn 0.0f;\n\n\treturn (-log10f(-db + LOG_OFFSET_DB) - LOG_RANGE_VAL) / (LOG_OFFSET_VAL - LOG_RANGE_VAL);\n}\n\n",
+                    "after": "/* Original log conversion runtime in Rust; system libm/UCRT remains transitional FFI. */\nextern STREAMSTRIKE_FADER_HIDDEN float streamstrike_log_def_to_db(float);\n#define log_def_to_db streamstrike_log_def_to_db\nextern STREAMSTRIKE_FADER_HIDDEN float streamstrike_log_db_to_def(float);\n#define log_db_to_def streamstrike_log_db_to_def\n\n",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "libobs/CMakeLists.txt",
+            "input_sha256": "962aa3a8be4e5579cdcb013bd0a6ff2d577f86bcd2c7691b7c212d5e045adc40",
+            "output_sha256": "aa7b25ed28434ad466cff010a72c871f1e1c9b63a5504a9c2fedee1828d15dba",
+            "edits": [
+                {
+                    "before": "target_export(libobs)",
+                    "after": "include(streamstrike-fader/StreamStrikeFader.cmake)\n\ntarget_export(libobs)",
+                    "count": 1
+                }
+            ]
+        }
+    ],
+    "additions": [
+        {
+            "source": "assets/branding/StreamStrike-logo.png",
+            "path": "frontend/forms/images/streamstrike.png",
+            "sha256": "ea1db3fd552de57b80f36106a2188c48e0f06d1adbdd106ec3dda63c26ecd79a"
+        },
+        {
+            "source": "assets/branding/StreamStrike.ico",
+            "path": "frontend/cmake/windows/streamstrike.ico",
+            "sha256": "bb014f3156c6dc94f6d8a05180ef3a6793b50638853ccd8b6dbcb98849e1f9fb"
+        },
+        {
+            "source": "foundation/branding/StreamStrikeBranding.hpp",
+            "path": "frontend/utility/StreamStrikeBranding.hpp",
+            "sha256": "78b56915c69bb6b3e4a4797517691d243d6c4bbf5539c46d9e04265bfec64082"
+        },
+        {
+            "source": "foundation/branding/StreamStrikeConfig.hpp",
+            "path": "frontend/utility/StreamStrikeConfig.hpp",
+            "sha256": "739a546ac57c338986703ae5adc66ac0aa83efa5c01e20025945b8edd460a6b6"
+        },
+        {
+            "source": "foundation/branding/StreamStrikeCapture.hpp",
+            "path": "frontend/utility/StreamStrikeCapture.hpp",
+            "sha256": "28868b953d6e8e81d74c64aa89bee1b2ead1b3ed85d0f5b17b0317d083ab3336"
+        },
+        {
+            "source": "foundation/rust-fader/iec.rs",
+            "path": "libobs/streamstrike-fader/iec.rs",
+            "sha256": "ee44a45336eccc9089f9d53a839e2293bb2b14bc1bd68b571dd127515f521258"
+        },
+        {
+            "source": "foundation/rust-fader/StreamStrikeFader.cmake",
+            "path": "libobs/streamstrike-fader/StreamStrikeFader.cmake",
+            "sha256": "0b3cb986e8f415b8beb5a3994ee24d05a7e1a35271f69a6cb6519d57709f47ed"
+        },
+        {
+            "source": "foundation/rust-fader/build_fader.py",
+            "path": "libobs/streamstrike-fader/build_fader.py",
+            "sha256": "e3f67bae9b79babef656e0edefa34e2ab12138308e84ef8470d0016f039454be"
+        },
+        {
+            "source": "foundation/rust-fader/oracle.c",
+            "path": "libobs/streamstrike-fader/oracle.c",
+            "sha256": "52603a484d200798ab223049327e4dfca656e44523880cedf55516c2abbd08eb"
+        },
+        {
+            "source": "foundation/branding/themes/PWDS_Dark_Studio.ovt",
+            "path": "frontend/data/themes/PWDS_Dark_Studio.ovt",
+            "sha256": "545564c8816b30e7212c190233c01d0fb6b158db8d1bc1721555c4cee8eac1b9"
+        },
+        {
+            "source": "foundation/branding/themes/PWDS_Light_Studio.ovt",
+            "path": "frontend/data/themes/PWDS_Light_Studio.ovt",
+            "sha256": "3bf622b5f6f199a569f857903bdcce4ed4c57d2eb271563f51adb7311ad5cde9"
+        }
+    ]
 }

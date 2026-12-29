@@ -12,6 +12,12 @@
 #include <string>
 
 namespace StreamStrikeConfig {
+inline bool hasExplicitOverride()
+{
+	const char *overrideDir = std::getenv("STREAMSTRIKE_CONFIG_DIR");
+	return overrideDir && *overrideDir;
+}
+
 inline std::string nonPortableRoot()
 {
 	const char *overrideDir = std::getenv("STREAMSTRIKE_CONFIG_DIR");

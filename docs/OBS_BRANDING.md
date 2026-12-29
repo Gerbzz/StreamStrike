@@ -1,6 +1,6 @@
 # StreamStrike identity & isolation on the real OBS 33.0.3 frontend
 
-This source slice applies the approved StreamStrike product mark, Windows PE icon/metadata, isolated user configuration root, and upstream auto-updater suppression to the official OBS Studio `33.0.3` frontend (`f2aa9ce69caa7239ef26660b5889de4f53d9880e`, `GPL-2.0-or-later`). The master PNG is unchanged: SHA-256 `86acca5004fbe90a471230159b452d3eb4a3663db30dac5d26523f43f470d926`, accompanied by the 7-size Windows `assets/branding/StreamStrike.ico` derived directly from that master PNG.
+This source slice applies the approved v2 StreamStrike product mark, PWDS Dark & Light Studio themes, brand-safe Help/About UI, Windows PE icon/metadata, isolated user configuration root, and upstream auto-updater suppression to the official OBS Studio `33.0.3` frontend (`f2aa9ce69caa7239ef26660b5889de4f53d9880e`, `GPL-2.0-or-later`). The master PNG is unchanged: SHA-256 `ea1db3fd552de57b80f36106a2188c48e0f06d1adbdd106ec3dda63c26ecd79a`, accompanied by the 7-size Windows `assets/branding/StreamStrike.ico` derived directly from that master PNG.
 
 ## Source and runtime boundary
 
@@ -8,8 +8,8 @@ This source slice applies the approved StreamStrike product mark, Windows PE ico
 
 `foundation/branding/overlay.json` pins exact input/output SHA-256 hashes and deterministic text edits across donor files plus added branding, config-isolation, capture, and `#![no_std]` Rust fader files:
 
-1. **Qt & Windows PE Identity (`OBSApp.cpp`, `OBSBasic.cpp`, `OBSBasic.hpp`, `OBSBasic_Recording.cpp`, `OBSBasic_SysTray.cpp`, `obs.qrc`, `obs.rc.in`, `StreamStrike.ico`):**
-   - Sets application/window icon, `StreamStrike - OBS 33.0.3-streamstrike` window title, `StreamStrike` tray tooltip/notifications, idle/active/paused tray icons, `com.pwds.StreamStrike` desktop file ID, and Windows `obs64.exe` icon (`StreamStrike.ico`) + `PWDS` / `StreamStrike` `VERSIONINFO`.
+1. **Qt, PWDS Studio Themes & Windows PE Identity (`OBSApp.cpp`, `OBSBasic.cpp`, `OBSBasic_MainControls.cpp`, `OBSAbout.cpp`, `OBSAbout.ui`, `ui-config.h.in`, `PWDS_Dark_Studio.ovt`, `PWDS_Light_Studio.ovt`, `en-US.ini`, `obs.qrc`, `obs.rc.in`, `StreamStrike.ico`):**
+   - Sets application/window icon, clean `StreamStrike 33.0.3` / `StreamStrike Studio 33.0.3` window title, `StreamStrike` tray tooltip/notifications, idle/active/paused tray icons, `com.pwds.StreamStrike` desktop file ID, PWDS Dark Studio (`com.pwds.StreamStrike.DarkStudio`) default theme + PWDS Light Studio companion theme, brand-safe About/Help links (hiding upstream `obsproject.com` Discord/log-upload/dead-updater items), and Windows `obs64.exe` icon (`StreamStrike.ico`) + `PWDS` / `StreamStrike` `VERSIONINFO`.
 2. **Configuration & Single-Instance Isolation (`StreamStrikeConfig.hpp`, `OBSApp.cpp`, `platform-windows.cpp`, `platform-x11.cpp`):**
    - Routes non-portable `GetAppConfigPath` / `GetAppConfigPathPtr` calls under `%APPDATA%\StreamStrike` on Windows (`$XDG_CONFIG_HOME/StreamStrike` on Linux, `~/Library/Application Support/StreamStrike` on macOS, or `STREAMSTRIKE_CONFIG_DIR` override).
    - Isolates the single-instance lock (`StreamStrikeCore` / `StreamStrikePortable` on Windows; `/com/pwds/streamstrike` on Linux) so StreamStrike never collides with or modifies an existing OBS Studio installation.

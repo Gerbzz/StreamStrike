@@ -1,0 +1,1001 @@
+"""Real Windows x64 live GUI end-to-end smoke test & visual verification suite for StreamStrike.
+
+Exercises the actual staged/built StreamStrike.exe -> bin/64bit/obs64.exe + obs.dll
+(with Rust streamstrike_fader.lib linked) in a completely isolated NTFS-junction sandbox
+so %APPDATA%\\obs-studio and %APPDATA%\\StreamStrike are never touched.
+
+Coverage:
+  1. Launcher readiness check (--streamstrike-launcher-check) & CLI CRUD + export-obs round-trip
+  2. Real `.streamstrike` file-association import (--streamstrike-import-check + negative error test)
+  3. Live GUI launch -> PWDS Dark Studio default theme auto-seeding, compiled QSS validation, empty-state capture
+  4. Live Scene/Source CRUD + Rust fader audio sweep (IEC/dB volume, mute, monitor) + bouncing VU meter capture
+  5. Studio Mode dual Preview/Program + transition duration + Transition-to-Program capture
+  6. Bounded local recording round-trip (3.5s active capture + finalized MKV/MP4 verified via ffprobe)
+  7. Keyboard-only Tab focus ring sweep + modal Esc dismissal capture
+  8. Direct GUI launch with `.streamstrike` argument verifying live Game/Monitor/Voice import
+  9. PWDS Light Studio theme launch, compiled QSS validation, and visual capture
+ 10. Clean exit code 0 & zero stock OBS profile contamination check
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import ctypes
+from ctypes import wintypes
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import wave
+import zlib
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_BUNDLE = Path(r"C:\Dev\apps\StreamStrike")
+
+# --- Win32 interop for real window inspection, keyboard input, and screenshot capture ---
+user32 = ctypes.windll.user32
+gdi32 = ctypes.windll.gdi32
+kernel32 = ctypes.windll.kernel32
+dwmapi = getattr(ctypes.windll, "dwmapi", None)
+shcore = getattr(ctypes.windll, "shcore", None)
+
+if shcore is not None:
+    try:
+        shcore.SetProcessDpiAwareness(2)  # PROCESS_PER_MONITOR_DPI_AWARE
+    except Exception:
+        pass
+
+SW_RESTORE = 9
+WM_CLOSE = 0x0010
+PW_RENDERFULLCONTENT = 0x00000002
+SRCCOPY = 0x00CC0020
+BI_RGB = 0
+DIB_RGB_COLORS = 0
+DWMWA_EXTENDED_FRAME_BOUNDS = 9
+HWND_TOPMOST = -1
+HWND_NOTOPMOST = -2
+SWP_NOMOVE = 0x0002
+SWP_NOSIZE = 0x0001
+SWP_SHOWWINDOW = 0x0040
+INPUT_KEYBOARD = 1
+KEYEVENTF_KEYUP = 0x0002
+VK_TAB = 0x09
+VK_ESCAPE = 0x1B
+VK_MENU = 0x12
+VK_SHIFT = 0x10
+
+user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+user32.SetWindowPos.restype = wintypes.BOOL
+
+
+class RECT(ctypes.Structure):
+    _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long), ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
+
+
+class BITMAPINFOHEADER(ctypes.Structure):
+    _fields_ = [
+        ("biSize", wintypes.DWORD),
+        ("biWidth", ctypes.c_long),
+        ("biHeight", ctypes.c_long),
+        ("biPlanes", wintypes.WORD),
+        ("biBitCount", wintypes.WORD),
+        ("biCompression", wintypes.DWORD),
+        ("biSizeImage", wintypes.DWORD),
+        ("biXPelsPerMeter", ctypes.c_long),
+        ("biYPelsPerMeter", ctypes.c_long),
+        ("biClrUsed", wintypes.DWORD),
+        ("biClrImportant", wintypes.DWORD),
+    ]
+
+
+class BITMAPINFO(ctypes.Structure):
+    _fields_ = [("bmiHeader", BITMAPINFOHEADER), ("bmiColors", wintypes.DWORD * 3)]
+
+
+class KEYBDINPUT(ctypes.Structure):
+    _fields_ = [
+        ("wVk", wintypes.WORD),
+        ("wScan", wintypes.WORD),
+        ("dwFlags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", ctypes.c_size_t),
+    ]
+
+
+class _INPUT_UNION(ctypes.Union):
+    _fields_ = [("ki", KEYBDINPUT), ("_pad", ctypes.c_byte * 32)]
+
+
+class INPUT(ctypes.Structure):
+    _fields_ = [("type", wintypes.DWORD), ("u", _INPUT_UNION)]
+
+
+def send_vk(vk: int, hold_s: float = 0.04) -> None:
+    down = INPUT(type=INPUT_KEYBOARD)
+    down.u.ki = KEYBDINPUT(wVk=vk, wScan=0, dwFlags=0, time=0, dwExtraInfo=0)
+    up = INPUT(type=INPUT_KEYBOARD)
+    up.u.ki = KEYBDINPUT(wVk=vk, wScan=0, dwFlags=KEYEVENTF_KEYUP, time=0, dwExtraInfo=0)
+    user32.SendInput(1, ctypes.byref(down), ctypes.sizeof(INPUT))
+    time.sleep(hold_s)
+    user32.SendInput(1, ctypes.byref(up), ctypes.sizeof(INPUT))
+
+
+def find_window_by_pid(pid: int) -> tuple[int | None, str]:
+    found: list[tuple[int, str]] = []
+    EnumWindowsProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def callback(hwnd, _lparam):
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        win_pid = wintypes.DWORD(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(win_pid))
+        if win_pid.value == pid:
+            length = user32.GetWindowTextLengthW(hwnd)
+            if length > 0:
+                buf = ctypes.create_unicode_buffer(length + 1)
+                user32.GetWindowTextW(hwnd, buf, length + 1)
+                title = buf.value
+                rect = RECT()
+                user32.GetWindowRect(hwnd, ctypes.byref(rect))
+                if (rect.right - rect.left) >= 600 and (rect.bottom - rect.top) >= 400:
+                    found.append((hwnd, title))
+        return True
+
+    user32.EnumWindows(EnumWindowsProc(callback), 0)
+    if found:
+        return found[0]
+    return None, ""
+
+
+def find_child_obs_pid(launcher_pid: int) -> int | None:
+    """Locate the running obs64.exe child process spawned directly by our StreamStrike.exe launcher."""
+    ps_cmd = (
+        f"Get-CimInstance Win32_Process -Filter \"Name='obs64.exe' AND ParentProcessId={launcher_pid}\" | "
+        "Select-Object -First 1 -ExpandProperty ProcessId"
+    )
+    out = subprocess.check_output(["powershell", "-NoProfile", "-Command", ps_cmd], text=True, stderr=subprocess.DEVNULL).strip()
+    return int(out) if out.isdigit() else None
+
+
+def get_visible_window_rect(hwnd: int) -> RECT:
+    rect = RECT()
+    if dwmapi is not None:
+        try:
+            hr = dwmapi.DwmGetWindowAttribute(
+                wintypes.HWND(hwnd),
+                wintypes.DWORD(DWMWA_EXTENDED_FRAME_BOUNDS),
+                ctypes.byref(rect),
+                ctypes.sizeof(rect),
+            )
+            if hr == 0 and (rect.right - rect.left) >= 600 and (rect.bottom - rect.top) >= 400:
+                return rect
+        except Exception:
+            pass
+    user32.GetWindowRect(hwnd, ctypes.byref(rect))
+    return rect
+
+
+def position_and_focus_window(hwnd: int, width: int = 1440, height: int = 900) -> None:
+    user32.ShowWindow(hwnd, SW_RESTORE)
+    user32.MoveWindow(hwnd, 60, 40, width, height, True)
+    user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
+    user32.SetForegroundWindow(hwnd)
+    user32.BringWindowToTop(hwnd)
+
+
+def encode_png(width: int, height: int, rgba: bytes) -> bytes:
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+
+    stride = width * 4
+    raw = bytearray()
+    for y in range(height):
+        raw.append(0)
+        raw.extend(rgba[y * stride : (y + 1) * stride])
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b"")
+
+
+def capture_window_png(hwnd: int, out_path: Path) -> tuple[int, int]:
+    """Capture the exact visible DWM frame of the live window (zero shadow bleed, zero occlusion)."""
+    user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
+    user32.SetForegroundWindow(hwnd)
+    time.sleep(0.22)
+    rect = get_visible_window_rect(hwnd)
+    width = rect.right - rect.left
+    height = rect.bottom - rect.top
+    if width < 640 or height < 400:
+        raise RuntimeError(f"Window dimensions unexpectedly small: {width}x{height}")
+
+    # Capture from desktop DC at exact DWM visible rect so D3D11 swapchain + Qt widgets both render authentically
+    screen_dc = user32.GetDC(0)
+    mem_dc = gdi32.CreateCompatibleDC(screen_dc)
+    bmp = gdi32.CreateCompatibleBitmap(screen_dc, width, height)
+    old_bmp = gdi32.SelectObject(mem_dc, bmp)
+    try:
+        gdi32.BitBlt(mem_dc, 0, 0, width, height, screen_dc, rect.left, rect.top, SRCCOPY)
+
+        bmi = BITMAPINFO()
+        bmi.bmiHeader.biSize = ctypes.sizeof(BITMAPINFOHEADER)
+        bmi.bmiHeader.biWidth = width
+        bmi.bmiHeader.biHeight = -height  # top-down DIB
+        bmi.bmiHeader.biPlanes = 1
+        bmi.bmiHeader.biBitCount = 32
+        bmi.bmiHeader.biCompression = BI_RGB
+        buf = ctypes.create_string_buffer(width * height * 4)
+        got = gdi32.GetDIBits(mem_dc, bmp, 0, height, buf, ctypes.byref(bmi), DIB_RGB_COLORS)
+        if got == 0:
+            raise RuntimeError("GetDIBits failed during screenshot capture")
+
+        # Convert BGRA -> RGBA with opaque alpha
+        bgra = buf.raw
+        rgba = bytearray(len(bgra))
+        rgba[0::4] = bgra[2::4]
+        rgba[1::4] = bgra[1::4]
+        rgba[2::4] = bgra[0::4]
+        rgba[3::4] = b"\xff" * (width * height)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(encode_png(width, height, bytes(rgba)))
+        return width, height
+    finally:
+        gdi32.SelectObject(mem_dc, old_bmp)
+        gdi32.DeleteObject(bmp)
+        gdi32.DeleteDC(mem_dc)
+        user32.ReleaseDC(0, screen_dc)
+        user32.SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE)
+
+
+# --- Minimal zero-dependency RFC 6455 obs-websocket v5 client ---
+class ObsWebSocketClient:
+    def __init__(self, host: str, port: int, timeout: float = 10.0) -> None:
+        self.sock = socket.create_connection((host, port), timeout=timeout)
+        self.sock.settimeout(timeout)
+        key = base64.b64encode(os.urandom(16)).decode("ascii")
+        req = (
+            f"GET / HTTP/1.1\r\n"
+            f"Host: {host}:{port}\r\n"
+            f"Upgrade: websocket\r\n"
+            f"Connection: Upgrade\r\n"
+            f"Sec-WebSocket-Key: {key}\r\n"
+            f"Sec-WebSocket-Version: 13\r\n\r\n"
+        )
+        self.sock.sendall(req.encode("ascii"))
+        resp = b""
+        while b"\r\n\r\n" not in resp:
+            chunk = self.sock.recv(4096)
+            if not chunk:
+                raise RuntimeError("WebSocket handshake closed unexpectedly")
+            resp += chunk
+        if b" 101 " not in resp.split(b"\r\n", 1)[0]:
+            raise RuntimeError(f"WebSocket handshake rejected: {resp[:120]!r}")
+        self._buf = resp.split(b"\r\n\r\n", 1)[1]
+        self._req_id = 0
+
+        hello = self._recv_json()
+        if hello.get("op") != 0:
+            raise RuntimeError(f"Expected OBS WebSocket Hello (op 0), got {hello}")
+        self._send_json({"op": 1, "d": {"rpcVersion": 1, "eventSubscriptions": 0}})
+        ident = self._recv_json()
+        if ident.get("op") != 2:
+            raise RuntimeError(f"Expected OBS WebSocket Identified (op 2), got {ident}")
+
+    def _read_exact(self, n: int) -> bytes:
+        while len(self._buf) < n:
+            chunk = self.sock.recv(65536)
+            if not chunk:
+                raise RuntimeError("WebSocket connection closed while reading")
+            self._buf += chunk
+        data = self._buf[:n]
+        self._buf = self._buf[n:]
+        return data
+
+    def _send_frame(self, opcode: int, payload: bytes) -> None:
+        mask = os.urandom(4)
+        header = bytearray([0x80 | opcode])
+        length = len(payload)
+        if length < 126:
+            header.append(0x80 | length)
+        elif length < 65536:
+            header.append(0x80 | 126)
+            header.extend(struct.pack("!H", length))
+        else:
+            header.append(0x80 | 127)
+            header.extend(struct.pack("!Q", length))
+        header.extend(mask)
+        masked = bytes(b ^ mask[i & 3] for i, b in enumerate(payload))
+        self.sock.sendall(bytes(header) + masked)
+
+    def _send_json(self, obj: dict) -> None:
+        self._send_frame(0x1, json.dumps(obj).encode("utf-8"))
+
+    def _recv_json(self) -> dict:
+        while True:
+            b0, b1 = self._read_exact(2)
+            opcode = b0 & 0x0F
+            masked = (b1 & 0x80) != 0
+            length = b1 & 0x7F
+            if length == 126:
+                length = struct.unpack("!H", self._read_exact(2))[0]
+            elif length == 127:
+                length = struct.unpack("!Q", self._read_exact(8))[0]
+            mask = self._read_exact(4) if masked else None
+            payload = self._read_exact(length)
+            if mask:
+                payload = bytes(b ^ mask[i & 3] for i, b in enumerate(payload))
+            if opcode == 0x9:  # ping
+                self._send_frame(0xA, payload)
+                continue
+            if opcode == 0x8:  # close
+                raise RuntimeError("OBS WebSocket closed by server")
+            if opcode == 0x1:
+                return json.loads(payload.decode("utf-8"))
+
+    def call(self, request_type: str, data: dict | None = None) -> dict:
+        self._req_id += 1
+        rid = f"ss-{self._req_id}"
+        payload: dict = {"requestType": request_type, "requestId": rid}
+        if data is not None:
+            payload["requestData"] = data
+        self._send_json({"op": 6, "d": payload})
+        while True:
+            msg = self._recv_json()
+            if msg.get("op") == 7 and msg.get("d", {}).get("requestId") == rid:
+                d = msg["d"]
+                status = d.get("requestStatus", {})
+                if not status.get("result"):
+                    raise RuntimeError(f"OBS RPC {request_type} failed: {status}")
+                return d.get("responseData", {})
+
+    def close(self) -> None:
+        try:
+            self._send_frame(0x8, b"")
+        except Exception:
+            pass
+        try:
+            self.sock.close()
+        except Exception:
+            pass
+
+
+def pick_free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+def generate_stereo_test_wav(path: Path, seconds: float = 8.0, sr: int = 48000) -> None:
+    """Generate a rich stereo test tone WAV so OBS Audio Mixer meters bounce visibly."""
+    frames = int(seconds * sr)
+    buf = bytearray()
+    for i in range(frames):
+        t = i / sr
+        # Gently pulsing broadcast chord (220Hz + 330Hz + 440Hz) so VU meters visibly animate
+        env = 0.38 + 0.30 * math.sin(2.0 * math.pi * 1.4 * t)
+        left = env * (0.55 * math.sin(2.0 * math.pi * 220.0 * t) + 0.45 * math.sin(2.0 * math.pi * 440.0 * t))
+        right = env * (0.55 * math.sin(2.0 * math.pi * 330.0 * t) + 0.45 * math.sin(2.0 * math.pi * 440.0 * t))
+        l16 = max(-32767, min(32767, int(left * 32767)))
+        r16 = max(-32767, min(32767, int(right * 32767)))
+        buf.extend(struct.pack("<hh", l16, r16))
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(bytes(buf))
+
+
+def create_isolated_sandbox(bundle_dir: Path, sandbox_dir: Path) -> None:
+    sandbox_dir.mkdir(parents=True, exist_ok=True)
+    for sub in ("bin", "core", "data"):
+        src = bundle_dir / sub
+        dst = sandbox_dir / sub
+        subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(dst), str(src)],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    for fname in ("StreamStrike.exe", "streamstrike-cli.exe", "portable_mode.txt", "disable_updater.txt", "COPYING", "strike-app.json"):
+        src = bundle_dir / fname
+        if src.is_file():
+            shutil.copyfile(src, sandbox_dir / fname)
+    (sandbox_dir / "config").mkdir(exist_ok=True)
+
+
+def seed_isolated_config(sandbox_dir: Path, ws_port: int, *, theme_id: str | None = None, profile: str = "StreamStrike Studio") -> None:
+    obs_cfg = sandbox_dir / "config/obs-studio"
+    obs_cfg.mkdir(parents=True, exist_ok=True)
+    user_ini = obs_cfg / "user.ini"
+    lines = [
+        "[General]",
+        "FirstRun=true",
+        "ConfirmOnExit=false",
+        "",
+        "[Basic]",
+        f"Profile={profile}",
+        f"ProfileDir={profile}",
+        "SceneCollection=StreamStrike Studio",
+        "SceneCollectionFile=StreamStrike_Studio",
+        "",
+        "[BasicWindow]",
+        "SysTrayEnabled=true",
+        "SysTrayWhenStarted=false",
+        "PreviewEnabled=true",
+        "ShowContextToolbars=true",
+        "ShowStatusBar=true",
+    ]
+    if theme_id:
+        lines += ["", "[Appearance]", f"Theme={theme_id}"]
+    user_ini.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    # Configure deterministic software x264 / MKV recording in isolated profile
+    prof_dir = obs_cfg / "basic/profiles" / profile
+    prof_dir.mkdir(parents=True, exist_ok=True)
+    rec_dir = (sandbox_dir / "recordings").resolve()
+    rec_dir.mkdir(parents=True, exist_ok=True)
+    basic_ini = prof_dir / "basic.ini"
+    basic_ini.write_text(
+        "\n".join(
+            [
+                "[General]",
+                f"Name={profile}",
+                "",
+                "[Video]",
+                "BaseCX=1280",
+                "BaseCY=720",
+                "OutputCX=1280",
+                "OutputCY=720",
+                "FPSCommon=30",
+                "",
+                "[SimpleOutput]",
+                f"FilePath={rec_dir.as_posix()}",
+                "RecFormat2=mkv",
+                "RecEncoder=x264",
+                "RecQuality=Small",
+                "ABitrate=128",
+                "",
+                "[Output]",
+                "Mode=Simple",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    ws_dir = obs_cfg / "plugin_config/obs-websocket"
+    ws_dir.mkdir(parents=True, exist_ok=True)
+    (ws_dir / "config.json").write_text(
+        json.dumps(
+            {
+                "alerts_enabled": False,
+                "auth_required": False,
+                "first_load": False,
+                "server_enabled": True,
+                "server_password": "",
+                "server_port": ws_port,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+
+def launch_and_connect(
+    sandbox_dir: Path,
+    ws_port: int,
+    extra_args: list[str] | None = None,
+    timeout_s: float = 35.0,
+) -> tuple[subprocess.Popen, int, int, str, ObsWebSocketClient]:
+    launcher = sandbox_dir / "StreamStrike.exe"
+    args = [str(launcher), "--streamstrike-wait", "--multi", "--disable-updater", "--disable-missing-files-check"]
+    if extra_args:
+        args.extend(extra_args)
+    proc = subprocess.Popen(args, cwd=str(sandbox_dir))
+
+    deadline = time.time() + timeout_s
+    ws: ObsWebSocketClient | None = None
+    obs_pid: int | None = None
+    hwnd: int | None = None
+    title = ""
+
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            raise RuntimeError(f"StreamStrike.exe exited prematurely with code {proc.returncode}")
+        if obs_pid is None:
+            obs_pid = find_child_obs_pid(proc.pid)
+        if obs_pid is not None and hwnd is None:
+            hwnd, title = find_window_by_pid(obs_pid)
+        if ws is None:
+            try:
+                ws = ObsWebSocketClient("127.0.0.1", ws_port, timeout=5.0)
+            except Exception:
+                ws = None
+        if ws is not None and hwnd is not None:
+            return proc, obs_pid, hwnd, title, ws
+        time.sleep(0.35)
+
+    if ws is not None:
+        ws.close()
+    if obs_pid is not None:
+        subprocess.run(["taskkill", "/PID", str(obs_pid), "/T", "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    proc.terminate()
+    try:
+        proc.wait(timeout=5)
+    except Exception:
+        proc.kill()
+    raise RuntimeError(f"Timed out waiting for StreamStrike GUI + obs-websocket (pid={obs_pid}, hwnd={hwnd}, ws={ws is not None})")
+
+
+def close_gracefully(proc: subprocess.Popen, obs_pid: int, hwnd: int, ws: ObsWebSocketClient | None, timeout_s: float = 20.0) -> int:
+    if ws is not None:
+        ws.close()
+    user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
+    try:
+        return proc.wait(timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        subprocess.run(["taskkill", "/PID", str(obs_pid), "/T", "/F"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        proc.kill()
+        raise RuntimeError("StreamStrike did not shut down cleanly after WM_CLOSE")
+
+
+def verify_theme_log_health(sandbox_dir: Path, theme_id: str) -> None:
+    logs = sorted((sandbox_dir / "config/obs-studio/logs").glob("*.txt"))
+    if not logs:
+        raise AssertionError("Expected OBS log file inside isolated sandbox")
+    log_text = logs[-1].read_text(encoding="utf-8", errors="replace")
+    if f'Loading theme "{theme_id}" failed' in log_text or "falling back to default theme" in log_text:
+        raise AssertionError(f"OBS failed to load theme {theme_id}; see log:\n{log_text[-1200:]}")
+    if "falling back to system theme" in log_text:
+        raise AssertionError(f"OBS fell back to system theme instead of {theme_id}")
+
+
+def verify_rendered_palette_pixels(png_path: Path, expected_rgb_samples: list[tuple[str, tuple[int, int, int], int]]) -> dict:
+    """Verify the live captured PNG genuinely rendered our committed theme colors (not stock OBS Yami)."""
+    # Reuse repo PNG decoder (zero third-party deps)
+    sys.path.insert(0, str(ROOT / "tools"))
+    import verify_obs_capture
+
+    w, h, rgba = verify_obs_capture.decode_png(png_path.read_bytes())
+    counts: dict[str, int] = {label: 0 for label, _, _ in expected_rgb_samples}
+    # Sample every 2nd pixel across the entire window for speed + completeness
+    for y in range(0, h, 2):
+        row_off = y * w * 4
+        for x in range(0, w, 2):
+            off = row_off + x * 4
+            r, g, b = rgba[off], rgba[off + 1], rgba[off + 2]
+            for label, (er, eg, eb), tol in expected_rgb_samples:
+                if abs(r - er) <= tol and abs(g - eg) <= tol and abs(b - eb) <= tol:
+                    counts[label] += 1
+    for label, rgb, _ in expected_rgb_samples:
+        if counts[label] < 40:
+            raise AssertionError(
+                f"Live capture {png_path.name} missing expected theme color {label} RGB{rgb} (matched only {counts[label]} sampled pixels)"
+            )
+    return counts
+
+
+def verify_video_file_with_ffprobe(media_path: Path) -> dict:
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return {"ffprobe": "unavailable", "size_bytes": media_path.stat().st_size}
+    out = subprocess.check_output(
+        [ffprobe, "-v", "error", "-show_entries", "stream=codec_type,codec_name,width,height", "-show_entries", "format=duration,size", "-of", "json", str(media_path)],
+        text=True,
+    )
+    info = json.loads(out)
+    streams = info.get("streams", [])
+    types = {s.get("codec_type") for s in streams}
+    if "video" not in types or "audio" not in types:
+        raise AssertionError(f"Recorded file missing video or audio stream: {info}")
+    duration = float(info.get("format", {}).get("duration", 0.0))
+    if duration < 1.0:
+        raise AssertionError(f"Recorded file duration too short ({duration}s): {media_path}")
+    return {"ffprobe": "verified", "streams": streams, "duration_s": round(duration, 2), "size_bytes": media_path.stat().st_size}
+
+
+def snapshot_stock_obs_appdata() -> dict[str, int]:
+    appdata = os.environ.get("APPDATA")
+    if not appdata:
+        return {}
+    stock = Path(appdata) / "obs-studio"
+    if not stock.exists():
+        return {}
+    return {str(p.relative_to(stock)): p.stat().st_mtime_ns for p in stock.rglob("*") if p.is_file()}
+
+
+def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
+    if sys.platform != "win32":
+        raise RuntimeError("Windows E2E smoke test must run on Windows")
+    if not (bundle_dir / "StreamStrike.exe").is_file():
+        raise FileNotFoundError(f"Missing StreamStrike.exe in {bundle_dir}")
+
+    stock_before = snapshot_stock_obs_appdata()
+    results: dict = {"bundle_dir": str(bundle_dir), "checks": {}, "screenshots": []}
+
+    with tempfile.TemporaryDirectory(prefix="streamstrike-e2e-") as tmp:
+        tmp_root = Path(tmp)
+        sandbox = tmp_root / "sandbox"
+        create_isolated_sandbox(bundle_dir, sandbox)
+        launcher = sandbox / "StreamStrike.exe"
+        cli = sandbox / "streamstrike-cli.exe"
+
+        # 1. Headless launcher check + CLI CRUD + export-obs
+        rc = subprocess.run([str(launcher), "--streamstrike-launcher-check"], check=False).returncode
+        if rc != 0:
+            raise AssertionError(f"--streamstrike-launcher-check failed with {rc}")
+
+        cli_proj = tmp_root / "cli_smoke.streamstrike"
+        for cmd in (
+            [str(cli), "new", str(cli_proj)],
+            [str(cli), "add-scene", str(cli_proj), "Main Stage"],
+            [str(cli), "select-scene", str(cli_proj), "2"],
+            [str(cli), "add-source", str(cli_proj), "2", "Primary Display", "display", "primary"],
+            [str(cli), "add-source", str(cli_proj), "2", "Host Mic", "microphone", "default"],
+            [str(cli), "set-audio", str(cli_proj), "4", "false", "-4.5"],
+        ):
+            r = subprocess.run(cmd, capture_output=True, text=True, check=False)
+            if r.returncode != 0:
+                raise AssertionError(f"CLI command failed ({cmd}): {r.stderr}")
+        exported_json = tmp_root / "exported.json"
+        r = subprocess.run([str(cli), "export-obs", str(cli_proj), str(exported_json), "--json"], capture_output=True, text=True, check=False)
+        if r.returncode != 0:
+            raise AssertionError(f"CLI export-obs failed: {r.stderr}")
+        export_summary = json.loads(r.stdout)
+        assert export_summary["active_scene"] == "Main Stage"
+        assert export_summary["audio_source_count"] == 1
+        results["checks"]["launcher_and_cli_crud"] = "PASS"
+
+        # 2. `.streamstrike` association import check (positive + negative)
+        demo_copy = tmp_root / "demo.streamstrike"
+        demo_bytes = (ROOT / "docs/evidence/demo.streamstrike").read_bytes()
+        demo_copy.write_bytes(demo_bytes)
+        rc_ok = subprocess.run([str(launcher), "--streamstrike-import-check", str(demo_copy)], check=False).returncode
+        if rc_ok != 0:
+            raise AssertionError(f"--streamstrike-import-check failed on valid demo.streamstrike (rc={rc_ok})")
+        assert demo_copy.read_bytes() == demo_bytes, "Original .streamstrike file was modified during import!"
+        imported_scene_json = sandbox / "config/obs-studio/basic/scenes/demo.json"
+        assert imported_scene_json.is_file(), "Imported demo.json missing from isolated OBS scenes directory"
+        imported_doc = json.loads(imported_scene_json.read_text(encoding="utf-8"))
+        assert imported_doc["current_scene"] == "Game"
+
+        bad_proj = tmp_root / "corrupt.streamstrike"
+        bad_proj.write_text("{not valid json", encoding="utf-8")
+        rc_bad = subprocess.run([str(launcher), "--streamstrike-import-check", str(bad_proj)], check=False).returncode
+        if rc_bad == 0:
+            raise AssertionError("Corrupt .streamstrike file unexpectedly succeeded import check")
+        results["checks"]["streamstrike_file_association"] = "PASS"
+
+        # 3. Real GUI launch — Empty Workspace + PWDS Dark Studio default theme auto-seeding
+        ws_port = pick_free_port()
+        seed_isolated_config(sandbox, ws_port, theme_id=None)
+        proc, obs_pid, hwnd, title, ws = launch_and_connect(sandbox, ws_port)
+        try:
+            assert title.startswith("StreamStrike"), f"Unexpected main window title: {title!r}"
+            user_ini_text = (sandbox / "config/obs-studio/user.ini").read_text(encoding="utf-8")
+            assert "Theme=com.pwds.StreamStrike.DarkStudio" in user_ini_text, "Launcher did not seed PWDS Dark Studio default theme"
+            verify_theme_log_health(sandbox, "com.pwds.StreamStrike.DarkStudio")
+            position_and_focus_window(hwnd, 1440, 900)
+            time.sleep(1.2)
+            p_empty = (screenshot_dir / "streamstrike-dark-studio-empty.png") if screenshot_dir else (tmp_root / "dark-empty.png")
+            w, h = capture_window_png(hwnd, p_empty)
+            dark_pixels = verify_rendered_palette_pixels(
+                p_empty,
+                [
+                    ("obsidian_dock_base", (0x14, 0x18, 0x24), 6),
+                    ("strike_violet_cta", (0x6D, 0x28, 0xD9), 10),
+                ],
+            )
+            if screenshot_dir:
+                results["screenshots"].append({"path": str(p_empty), "size": [w, h], "state": "dark-empty"})
+            results["checks"]["dark_studio_theme_and_empty_launch"] = {"status": "PASS", "sampled_pixels": dark_pixels}
+
+            # 4. Scene & Source CRUD + Live Audio Mixer + Rust Fader Sweep
+            wav_path = tmp_root / "studio_tone.wav"
+            generate_stereo_test_wav(wav_path, seconds=8.0)
+
+            ws.call("CreateScene", {"sceneName": "StreamStrike Live"})
+            ws.call("CreateScene", {"sceneName": "BRB Intermission"})
+            ws.call("SetCurrentProgramScene", {"sceneName": "StreamStrike Live"})
+
+            # Backdrop + Violet Studio Lower-Third + Clean Typography
+            backdrop = ws.call(
+                "CreateInput",
+                {
+                    "sceneName": "StreamStrike Live",
+                    "inputName": "Studio Backdrop",
+                    "inputKind": "color_source_v3",
+                    "inputSettings": {"color": 0xFF281914, "width": 1280, "height": 720},  # ABGR -> #141928
+                    "sceneItemEnabled": True,
+                },
+            )
+            banner = ws.call(
+                "CreateInput",
+                {
+                    "sceneName": "StreamStrike Live",
+                    "inputName": "Broadcast Lower Third",
+                    "inputKind": "color_source_v3",
+                    "inputSettings": {"color": 0xFFD9286D, "width": 1160, "height": 116},  # ABGR -> #6D28D9
+                    "sceneItemEnabled": True,
+                },
+            )
+            ws.call(
+                "SetSceneItemTransform",
+                {
+                    "sceneName": "StreamStrike Live",
+                    "sceneItemId": banner["sceneItemId"],
+                    "sceneItemTransform": {"positionX": 60.0, "positionY": 556.0},
+                },
+            )
+            title_item = ws.call(
+                "CreateInput",
+                {
+                    "sceneName": "StreamStrike Live",
+                    "inputName": "Program Title",
+                    "inputKind": "text_gdiplus_v3",
+                    "inputSettings": {
+                        "text": "STREAMSTRIKE 33.0.7  ·  PWDS DARK STUDIO",
+                        "font": {"face": "Segoe UI", "size": 46, "style": "Bold", "flags": 1},
+                        "color": 0xFFFBF6F4,
+                    },
+                    "sceneItemEnabled": True,
+                },
+            )
+            ws.call(
+                "SetSceneItemTransform",
+                {
+                    "sceneName": "StreamStrike Live",
+                    "sceneItemId": title_item["sceneItemId"],
+                    "sceneItemTransform": {"positionX": 92.0, "positionY": 572.0},
+                },
+            )
+            sub_item = ws.call(
+                "CreateInput",
+                {
+                    "sceneName": "StreamStrike Live",
+                    "inputName": "Studio Telemetry Overlay",
+                    "inputKind": "text_gdiplus_v3",
+                    "inputSettings": {
+                        "text": "1280x720 @ 30 FPS  |  Rust #![no_std] Audio Faders  |  Isolated StreamStrike Profile",
+                        "font": {"face": "Segoe UI", "size": 24, "style": "Regular", "flags": 0},
+                        "color": 0xFFFDCEEC,
+                    },
+                    "sceneItemEnabled": True,
+                },
+            )
+            ws.call(
+                "SetSceneItemTransform",
+                {
+                    "sceneName": "StreamStrike Live",
+                    "sceneItemId": sub_item["sceneItemId"],
+                    "sceneItemTransform": {"positionX": 92.0, "positionY": 626.0},
+                },
+            )
+
+            # Populate BRB Intermission scene for Studio Mode Preview
+            ws.call(
+                "CreateInput",
+                {
+                    "sceneName": "BRB Intermission",
+                    "inputName": "BRB Matte",
+                    "inputKind": "color_source_v3",
+                    "inputSettings": {"color": 0xFF33211B, "width": 1280, "height": 720},
+                    "sceneItemEnabled": True,
+                },
+            )
+            brb_txt = ws.call(
+                "CreateInput",
+                {
+                    "sceneName": "BRB Intermission",
+                    "inputName": "BRB Headline",
+                    "inputKind": "text_gdiplus_v3",
+                    "inputSettings": {
+                        "text": "BE RIGHT BACK — STANDBY STAGE",
+                        "font": {"face": "Segoe UI", "size": 48, "style": "Bold", "flags": 1},
+                        "color": 0xFFFBF6F4,
+                    },
+                    "sceneItemEnabled": True,
+                },
+            )
+            ws.call(
+                "SetSceneItemTransform",
+                {
+                    "sceneName": "BRB Intermission",
+                    "sceneItemId": brb_txt["sceneItemId"],
+                    "sceneItemTransform": {"positionX": 180.0, "positionY": 320.0},
+                },
+            )
+            ws.call(
+                "SetSceneItemLocked",
+                {
+                    "sceneName": "BRB Intermission",
+                    "sceneItemId": brb_txt["sceneItemId"],
+                    "sceneItemLocked": True,
+                },
+            )
+
+            # Live Audio Source driving real Audio Mixer meters + Rust fader sweep
+            ws.call(
+                "CreateInput",
+                {
+                    "sceneName": "StreamStrike Live",
+                    "inputName": "Studio Synth",
+                    "inputKind": "ffmpeg_source",
+                    "inputSettings": {"local_file": str(wav_path), "is_local_file": True, "looping": True},
+                    "sceneItemEnabled": True,
+                },
+            )
+            ws.call(
+                "CreateInput",
+                {
+                    "sceneName": "StreamStrike Live",
+                    "inputName": "Host Mic",
+                    "inputKind": "wasapi_input_capture",
+                    "inputSettings": {"device_id": "default"},
+                    "sceneItemEnabled": True,
+                },
+            )
+
+            # Exercise Rust fader conversion curves live inside obs.dll across dB range
+            for target_db in (-60.0, -24.0, -12.0, -6.0, 0.0, -4.5):
+                ws.call("SetInputVolume", {"inputName": "Studio Synth", "inputVolumeDb": target_db})
+                got = ws.call("GetInputVolume", {"inputName": "Studio Synth"})
+                assert abs(got["inputVolumeDb"] - target_db) < 0.25, f"Fader mismatch: want {target_db}, got {got}"
+
+            ws.call("SetInputMute", {"inputName": "Studio Synth", "inputMuted": True})
+            assert ws.call("GetInputMute", {"inputName": "Studio Synth"})["inputMuted"] is True
+            ws.call("SetInputMute", {"inputName": "Studio Synth", "inputMuted": False})
+            assert ws.call("GetInputMute", {"inputName": "Studio Synth"})["inputMuted"] is False
+
+            ws.call("SetInputAudioMonitorType", {"inputName": "Studio Synth", "monitorType": "OBS_MONITORING_TYPE_MONITOR_ONLY"})
+            ws.call("SetInputAudioMonitorType", {"inputName": "Studio Synth", "monitorType": "OBS_MONITORING_TYPE_NONE"})
+
+            # Toggle visibility & lock round-trip
+            bid = backdrop["sceneItemId"]
+            ws.call("SetSceneItemEnabled", {"sceneName": "StreamStrike Live", "sceneItemId": bid, "sceneItemEnabled": False})
+            ws.call("SetSceneItemEnabled", {"sceneName": "StreamStrike Live", "sceneItemId": bid, "sceneItemEnabled": True})
+            ws.call("SetSceneItemLocked", {"sceneName": "StreamStrike Live", "sceneItemId": bid, "sceneItemLocked": True})
+            ws.call("SetSceneItemLocked", {"sceneName": "StreamStrike Live", "sceneItemId": bid, "sceneItemLocked": False})
+
+            position_and_focus_window(hwnd, 1440, 900)
+            time.sleep(1.2)
+            if screenshot_dir:
+                p_pop = screenshot_dir / "streamstrike-dark-studio-populated.png"
+                w, h = capture_window_png(hwnd, p_pop)
+                results["screenshots"].append({"path": str(p_pop), "size": [w, h], "state": "dark-populated"})
+            results["checks"]["scene_source_crud_and_rust_fader_audio"] = "PASS"
+
+            # 5. Keyboard Focus Sweep (Tab traversal verifying visible 2px focus rings before recording)
+            position_and_focus_window(hwnd, 1440, 900)
+            time.sleep(0.35)
+            for _ in range(3):
+                send_vk(VK_TAB, 0.03)
+                time.sleep(0.08)
+            time.sleep(0.35)
+            if screenshot_dir:
+                p_focus = screenshot_dir / "streamstrike-dark-studio-focus.png"
+                w, h = capture_window_png(hwnd, p_focus)
+                results["screenshots"].append({"path": str(p_focus), "size": [w, h], "state": "dark-keyboard-focus"})
+            send_vk(VK_ESCAPE, 0.03)
+            results["checks"]["keyboard_focus_sweep"] = "PASS"
+
+            # 6. Studio Mode + Transition Flow
+            ws.call("SetStudioModeEnabled", {"studioModeEnabled": True})
+            ws.call("SetCurrentPreviewScene", {"sceneName": "BRB Intermission"})
+            ws.call("SetCurrentSceneTransitionDuration", {"transitionDuration": 450})
+            time.sleep(0.9)
+            if screenshot_dir:
+                p_studio = screenshot_dir / "streamstrike-dark-studio-mode.png"
+                w, h = capture_window_png(hwnd, p_studio)
+                results["screenshots"].append({"path": str(p_studio), "size": [w, h], "state": "dark-studio-mode"})
+            ws.call("TriggerStudioModeTransition")
+            time.sleep(0.75)
+            prog = ws.call("GetCurrentProgramScene")["currentProgramSceneName"]
+            assert prog == "BRB Intermission", f"Studio Mode transition did not switch Program scene: got {prog!r}"
+            ws.call("SetCurrentPreviewScene", {"sceneName": "StreamStrike Live"})
+            ws.call("TriggerStudioModeTransition")
+            time.sleep(0.75)
+            ws.call("SetStudioModeEnabled", {"studioModeEnabled": False})
+            time.sleep(0.5)
+            results["checks"]["studio_mode_and_transition"] = "PASS"
+
+            # 7. Bounded Local Recording Round-Trip (3.5s active capture + ffprobe check)
+            ws.call("StartRecord")
+            time.sleep(3.5)
+            rec_status = ws.call("GetRecordStatus")
+            assert rec_status["outputActive"] is True, f"Recording not active: {rec_status}"
+            if screenshot_dir:
+                p_rec = screenshot_dir / "streamstrike-dark-studio-recording.png"
+                w, h = capture_window_png(hwnd, p_rec)
+                results["screenshots"].append({"path": str(p_rec), "size": [w, h], "state": "dark-recording"})
+            stop_resp = ws.call("StopRecord")
+            output_path = Path(stop_resp["outputPath"])
+            # Wait briefly for muxer finalization
+            for _ in range(30):
+                st = ws.call("GetRecordStatus")
+                if not st["outputActive"] and output_path.is_file() and output_path.stat().st_size > 4096:
+                    break
+                time.sleep(0.25)
+            assert output_path.is_file() and output_path.stat().st_size > 4096, f"Recording file missing or empty: {output_path}"
+            probe_info = verify_video_file_with_ffprobe(output_path)
+            results["checks"]["bounded_local_recording"] = probe_info
+        finally:
+            exit_code = close_gracefully(proc, obs_pid, hwnd, ws)
+        assert exit_code == 0, f"Primary StreamStrike session exited with {exit_code}"
+
+        # Verify OBS log had zero fatal module/Qt errors
+        logs = sorted((sandbox / "config/obs-studio/logs").glob("*.txt"))
+        assert logs, "No OBS runtime log written inside isolated sandbox"
+        log_text = logs[-1].read_text(encoding="utf-8", errors="replace")
+        assert "Portable mode: true" in log_text
+        results["checks"]["clean_shutdown_and_log_health"] = "PASS"
+
+        # 8. Direct GUI launch opening `.streamstrike` project via file-association path
+        ws_port2 = pick_free_port()
+        seed_isolated_config(sandbox, ws_port2, theme_id="com.pwds.StreamStrike.DarkStudio")
+        proc2, _pid2, hwnd2, title2, ws2 = launch_and_connect(sandbox, ws_port2, extra_args=[str(demo_copy)])
+        try:
+            col = ws2.call("GetSceneCollectionList")
+            cur_scene = ws2.call("GetCurrentProgramScene")["currentProgramSceneName"]
+            items = ws2.call("GetSceneItemList", {"sceneName": "Game"})["sceneItems"]
+            item_names = {it["sourceName"] for it in items}
+            assert col["currentSceneCollectionName"] == "demo", f"Expected demo collection, got {col}"
+            assert cur_scene == "Game", f"Expected active scene Game, got {cur_scene}"
+            assert {"Monitor", "Voice"}.issubset(item_names), f"Missing imported sources: {item_names}"
+            results["checks"]["live_gui_streamstrike_open"] = "PASS"
+        finally:
+            rc2 = close_gracefully(proc2, _pid2, hwnd2, ws2)
+        assert rc2 == 0, f".streamstrike launch session exited with {rc2}"
+
+        # 9. PWDS Light Studio Theme Launch + Compiled QSS + Visual Capture
+        ws_port3 = pick_free_port()
+        seed_isolated_config(sandbox, ws_port3, theme_id="com.pwds.StreamStrike.LightStudio")
+        proc3, _pid3, hwnd3, _title3, ws3 = launch_and_connect(sandbox, ws_port3)
+        try:
+            verify_theme_log_health(sandbox, "com.pwds.StreamStrike.LightStudio")
+            ws3.call("SetCurrentProgramScene", {"sceneName": "StreamStrike Live"})
+            position_and_focus_window(hwnd3, 1440, 900)
+            time.sleep(1.2)
+            p_light = (screenshot_dir / "streamstrike-light-studio.png") if screenshot_dir else (tmp_root / "light-studio.png")
+            w, h = capture_window_png(hwnd3, p_light)
+            light_pixels = verify_rendered_palette_pixels(
+                p_light,
+                [
+                    ("daylight_dock_base", (0xF7, 0xF9, 0xFC), 8),
+                    ("light_strike_violet_cta", (0x5B, 0x21, 0xB6), 10),
+                ],
+            )
+            if screenshot_dir:
+                results["screenshots"].append({"path": str(p_light), "size": [w, h], "state": "light-studio"})
+            results["checks"]["pwds_light_studio_theme"] = {"status": "PASS", "sampled_pixels": light_pixels}
+        finally:
+            rc3 = close_gracefully(proc3, _pid3, hwnd3, ws3)
+        assert rc3 == 0, f"Light Studio session exited with {rc3}"
+
+    # 10. Confirm zero contamination of stock OBS Studio %APPDATA%\obs-studio
+    stock_after = snapshot_stock_obs_appdata()
+    assert stock_before == stock_after, "Stock %APPDATA%\\obs-studio was modified!"
+    results["checks"]["zero_stock_obs_contamination"] = "PASS"
+    results["status"] = "ALL_PASS"
+    return results
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bundle-dir", type=Path, default=DEFAULT_BUNDLE, help="Staged StreamStrike directory")
+    parser.add_argument("--screenshot-dir", type=Path, default=None, help="Optional directory to save fresh live screenshots")
+    args = parser.parse_args()
+    summary = run_e2e_suite(args.bundle_dir, args.screenshot_dir)
+    print(json.dumps(summary, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

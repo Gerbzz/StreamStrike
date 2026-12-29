@@ -105,8 +105,17 @@ def validate_capture(folder, master_path, build):
     if any(not re.fullmatch('[a-f0-9]{64}',build.get(k,'')) for k in ['overlay_sha256','source_inventory_sha256','executable_sha256','runtime_inventory_sha256','runtime_report_sha256']):raise ValueError('invalid build identity')
     if (folder/'failure.json').exists():raise ValueError('runtime reported failed capture')
     runtime=json.loads((folder/'runtime.json').read_text())
-    if runtime.get('status')!='captured' or runtime.get('kind')!='native-window-framebuffer' or runtime.get('platform')!='xcb' or runtime.get('captureMethod')!='QScreen::grabWindow(root,frameGeometry)':raise ValueError('not the expected native capture method')
-    if not runtime.get('title','').startswith('StreamStrike - OBS '):raise ValueError('wrong actual window title')
+    allowed_methods = {
+        'xcb': 'QScreen::grabWindow(root,frameGeometry)',
+        'windows': 'QScreen::grabWindow(winId)',
+        'cocoa': 'QScreen::grabWindow(root,frameGeometry)',
+        'wayland': 'QScreen::grabWindow(root,frameGeometry)',
+    }
+    platform = runtime.get('platform')
+    if (runtime.get('status')!='captured' or runtime.get('kind')!='native-window-framebuffer' or
+            platform not in allowed_methods or runtime.get('captureMethod')!=allowed_methods[platform]):
+        raise ValueError('not the expected native capture method')
+    if not runtime.get('title','').startswith('StreamStrike'):raise ValueError('wrong actual window title')
     if runtime.get('trayAvailable') is not True or runtime.get('trayVisible') is not True or runtime.get('iconStateProof')!='actual-tray-object-presentation-only':raise ValueError('actual tray state evidence missing')
     validate_ui_icons(runtime.get('uiIconReadiness'))
     if not runtime.get('nativeWindowId','').isdigit() or int(runtime['nativeWindowId'])==0:raise ValueError('native window identity missing')

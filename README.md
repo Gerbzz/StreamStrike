@@ -19,10 +19,10 @@
 </p>
 
 <p align="center">
-  <a href="https://gerbzz.github.io/StreamStrike/"><img src="assets/screenshots/streamstrike-obs-linux-20261024.png" width="100%" alt="Verified native StreamStrike-branded OBS Qt 6 dark-studio workspace with Scenes, Sources, Audio Mixer, Scene Transitions, and Controls" /></a>
+  <a href="https://gerbzz.github.io/StreamStrike/"><img src="docs/screenshots/streamstrike-dark-studio-populated.png" width="100%" alt="Live Windows x64 capture of StreamStrike in PWDS Dark Studio showing Scenes, Sources, live Audio Mixer VU meters, Scene Transitions, and Broadcast Tally Controls" /></a>
 </p>
 
-<sub>Historical Linux X11 native window capture from <a href="https://github.com/Gerbzz/StreamStrike/commit/aa18f3bcb9cf696933e08e0116debc07bd15c18b"><code>aa18f3bc</code></a> (<a href="https://github.com/Gerbzz/StreamStrike/actions/runs/40121353686">hosted run 40121353686</a>; <a href="assets/screenshots/streamstrike-obs-linux-20261024.provenance.json">provenance sidecar</a>), verifying the native OBS Qt dark UI with StreamStrike window/tray branding and original SVG toolbar icons. Fresh <code>33.0.3</code> Ubuntu 26.04 and Windows Server 2025 builds execute in <a href=".github/workflows/obs-foundation.yml"><code>.github/workflows/obs-foundation.yml</code></a>.</sub>
+<sub>Fresh Windows x64 live capture of StreamStrike (`33.0.7-streamstrike` on pinned OBS Studio `33.0.3`) running the committed **PWDS Dark Studio** (`PWDS_Dark_Studio.ovt`) theme with active stereo Audio Mixer meters, Broadcast Tally Controls, tabular monospace telemetry, and isolated portable config (verified by [`tests/e2e_windows_smoke.py`](tests/e2e_windows_smoke.py)). Companion **PWDS Light Studio** ([`docs/screenshots/streamstrike-light-studio.png`](docs/screenshots/streamstrike-light-studio.png)), **Studio Mode** ([`docs/screenshots/streamstrike-dark-studio-mode.png`](docs/screenshots/streamstrike-dark-studio-mode.png)), and **Live Recording** ([`docs/screenshots/streamstrike-dark-studio-recording.png`](docs/screenshots/streamstrike-dark-studio-recording.png)) captures are archived under [`docs/screenshots/`](docs/screenshots/).</sub>
 
 ## Quick Start
 
@@ -55,7 +55,9 @@
   </tr>
 </table>
 
-- **Cross-Platform Branded Qt & Windows PE Identity:** Wires the approved v2 StreamStrike mark (`assets/branding/StreamStrike-logo.png` + 7-size Windows `assets/branding/StreamStrike.ico`) into Qt application/window icons, `StreamStrike - OBS 33.0.3-streamstrike` title, Windows PE `VERSIONINFO`/icon resources (`obs.rc.in`), and distinct **Idle**, **Active** (red badge), and **Paused** (amber knockout bars) system tray states.
+- **PWDS Dark Studio & PWDS Light Studio Themes (`foundation/branding/themes/`):** Committed Qt 6 `.ovt` themes with WCAG 2.1 AA contrast (`>= 4.5:1` text, `>= 3:1` borders/controls), high-visibility 2px keyboard focus rings, Broadcast Tally Controls hierarchy (Strike Violet primary Stream CTA, Crimson live Record, Amber Studio Mode, Emerald auxiliary states), tabular monospace telemetry, and DPI-safe toolbar hit targets.
+- **Cross-Platform Branded Qt, Help/About & Windows PE Identity:** Wires the approved v2 StreamStrike mark (`assets/branding/StreamStrike-logo.png` + 7-size Windows `assets/branding/StreamStrike.ico`) into Qt application/window icons, About dialog, clean product titles, brand-safe Help links (zero upstream `obsproject.com` log-upload/Discord leaks), Windows PE `VERSIONINFO`/icon resources (`obs.rc.in`), and distinct **Idle**, **Active** (red badge), and **Paused** (amber knockout bars) system tray states.
+- **Native `.streamstrike` File Association & OBS Scene-Collection Bridge (`src/obs_bridge.rs`, `StreamStrikeLauncher.cpp`):** Opening a `.streamstrike` file with `StreamStrike.exe` converts scenes, sources, and audio gain/mute settings via `streamstrike-cli.exe install-obs` into the isolated StreamStrike profile without modifying the original `.streamstrike` file, then opens `obs64.exe` straight into that collection and active scene.
 - **Bounded Rust Runtime & Compatibility Modules:**
   - [`foundation/rust-fader/`](docs/OBS_REMAINING_FADERS.md) (`iec.rs`, `#![no_std]`): ports all six OBS fader conversion bodies (`iec`, `cubic`, `log` deflection↔dB) to Rust and links them into `libobs` on both Linux x86_64 (GNU C with 200,000-case FMA/separate build oracle) and Windows x86_64 (MSVC `streamstrike_fader.lib`). System `libm`/UCRT transcendental calls and C fader state remain transitional C/C++.
   - [`src/obs_scalar.rs`](docs/OBS_SCALAR_PARITY.md): verified Rust port of OBS boolean, UTF-8 string, and numeric settings tier resolution (`user` → `default` → `autoselect`, 216-row C oracle).

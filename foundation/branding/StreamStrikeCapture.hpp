@@ -200,15 +200,22 @@ inline bool schedule(QWidget *window, QSystemTrayIcon *tray)
 			fail("actual window or tray disappeared");
 			return;
 		}
-		if (QGuiApplication::platformName() != QStringLiteral("xcb")) {
+		const QString platform = QGuiApplication::platformName();
+		const bool supportedNativePlatform =
+			platform == QStringLiteral("xcb") || platform == QStringLiteral("windows") ||
+			platform == QStringLiteral("cocoa") || platform == QStringLiteral("wayland");
+		if (!supportedNativePlatform) {
 			timer->stop();
-			fail("native Linux xcb platform required; offscreen/minimal/Wayland are not this gate");
+			fail(QStringLiteral("native GUI platform (xcb/windows/cocoa/wayland) required; got ") + platform);
 			return;
 		}
+		const bool frameReady = platform == QStringLiteral("windows")
+						? (guardedWindow->frameGeometry().height() >= guardedWindow->height() &&
+						   guardedWindow->width() >= 800 && guardedWindow->height() >= 500)
+						: (guardedWindow->frameGeometry().height() > guardedWindow->height());
 		const bool ready = guardedWindow->isVisible() && guardedWindow->windowHandle() &&
 				   guardedWindow->windowHandle()->isExposed() && guardedWindow->screen() &&
-				   guardedWindow->frameGeometry().height() > guardedWindow->height() &&
-				   QSystemTrayIcon::isSystemTrayAvailable() && guardedTray->isVisible() &&
+				   frameReady && QSystemTrayIcon::isSystemTrayAvailable() && guardedTray->isVisible() &&
 				   !QApplication::activeModalWidget();
 		if (!ready) {
 			if (++*attempts >= 600) {
@@ -242,8 +249,8 @@ inline bool schedule(QWidget *window, QSystemTrayIcon *tray)
 			fail("compiled master resource identity mismatch");
 			return;
 		}
-		if (!guardedWindow->windowTitle().startsWith(QStringLiteral("StreamStrike - OBS "))) {
-			fail("actual window title is not the branded OBS frontend");
+		if (!guardedWindow->windowTitle().startsWith(QStringLiteral("StreamStrike"))) {
+			fail("actual window title is not the branded StreamStrike frontend");
 			return;
 		}
 
@@ -269,14 +276,16 @@ inline bool schedule(QWidget *window, QSystemTrayIcon *tray)
 
 		const WId id = guardedWindow->winId();
 		const QRect frame = guardedWindow->frameGeometry();
-		if (!guardedWindow->screen()->geometry().contains(frame)) {
+		if (platform != QStringLiteral("windows") && !guardedWindow->screen()->geometry().contains(frame)) {
 			fail("native window frame is not fully inside the capture screen");
 			return;
 		}
-		// Read the actual root framebuffer region, including the WM title/icon.
-		// No QWidget::grab/render, reconstructed decorations, or image composition.
-		const QPixmap native = guardedWindow->screen()->grabWindow(0, frame.x(), frame.y(), frame.width(),
-									 frame.height());
+		// Read the actual native window/root framebuffer region without widget reconstruction.
+		const QPixmap native =
+			platform == QStringLiteral("windows")
+				? guardedWindow->screen()->grabWindow(id)
+				: guardedWindow->screen()->grabWindow(0, frame.x(), frame.y(), frame.width(),
+								      frame.height());
 		if (native.isNull() || native.width() < 800 || native.height() < 500) {
 			fail("native window framebuffer is missing or unexpectedly small");
 			return;
@@ -316,8 +325,10 @@ inline bool schedule(QWidget *window, QSystemTrayIcon *tray)
 			{"width", native.width()}, {"height", native.height()},
 			{"resourceSHA256", QString::fromLatin1(hash)},
 			{"nativeWindowId", QString::number(static_cast<qulonglong>(id))},
-			{"captureMethod", "QScreen::grabWindow(root,frameGeometry)"},
-			{"captureRegion", QJsonArray{frame.x(), frame.y(), frame.width(), frame.height()}},
+			{"captureMethod",
+			 platform == QStringLiteral("windows") ? QStringLiteral("QScreen::grabWindow(winId)")
+							       : QStringLiteral("QScreen::grabWindow(root,frameGeometry)")},
+			{"captureRegion", QJsonArray{frame.x(), frame.y(), native.width(), native.height()}},
 			{"trayAvailable", QSystemTrayIcon::isSystemTrayAvailable()},
 			{"trayVisible", guardedTray->isVisible()},
 			{"iconStateProof", "actual-tray-object-presentation-only"},

@@ -62,8 +62,8 @@ jobs:
             throw 'Invalid strike-app.json metadata.'
           }
 
-          python -m unittest tests/test_obs_foundation.py tests/test_obs_capture.py -v
-          if ($LASTEXITCODE -ne 0) { throw 'Python source/capture contract tests failed.' }
+          python -m unittest tests/test_obs_foundation.py tests/test_obs_capture.py tests/test_theme_and_branding_contracts.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Python source/capture/theme contract tests failed.' }
 
       - name: Test and build preserved StreamStrike Rust compatibility CLI
         shell: pwsh
@@ -138,6 +138,10 @@ jobs:
           Copy-Item -LiteralPath 'PROJECT.md' -Destination (Join-Path $stage 'PROJECT.md') -Force
           Copy-Item -LiteralPath 'strike-app.json' -Destination (Join-Path $stage 'strike-app.json') -Force
 
+          # Apply reproducible StreamStrike themes/locale overlay and strip .pdb debug symbols from portable ZIP.
+          python tools/stage_streamstrike_runtime.py $stage --strip-pdb
+          if ($LASTEXITCODE -ne 0) { throw 'StreamStrike runtime overlay staging failed.' }
+
           # Verify zero upstream OBS auto-updater binaries leaked into the portable bundle.
           $leakedUpdaters = @(Get-ChildItem -Path $stage -Recurse -File -Filter '*updater*.exe' -ErrorAction SilentlyContinue)
           if ($leakedUpdaters.Count -gt 0) {
@@ -154,9 +158,19 @@ jobs:
             }
           }
 
-          # Headless smoke tests for root GUI launcher stub and compatibility CLI.
+          # Verify PWDS Dark Studio & Light Studio themes ship inside the portable bundle.
+          foreach ($themeFile in @('data/obs-studio/themes/PWDS_Dark_Studio.ovt', 'data/obs-studio/themes/PWDS_Light_Studio.ovt')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $stage $themeFile) -PathType Leaf)) {
+              throw "Missing packaged StreamStrike theme: $themeFile"
+            }
+          }
+
+          # Headless smoke tests for root GUI launcher stub, .streamstrike file-association bridge, and CLI.
           $launcherProc = Start-Process -FilePath $launcherExe -ArgumentList '--streamstrike-launcher-check' -Wait -PassThru
           if ($launcherProc.ExitCode -ne 0) { throw "StreamStrike.exe launcher check failed with exit code $($launcherProc.ExitCode)" }
+          $importProc = Start-Process -FilePath $launcherExe -ArgumentList '--streamstrike-import-check', 'docs/evidence/demo.streamstrike' -Wait -PassThru
+          if ($importProc.ExitCode -ne 0) { throw "StreamStrike.exe .streamstrike import check failed with exit code $($importProc.ExitCode)" }
+          if (Test-Path -LiteralPath (Join-Path $stage 'config')) { Remove-Item -LiteralPath (Join-Path $stage 'config') -Recurse -Force }
           & $cliExe show 'docs/evidence/demo.streamstrike' | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "streamstrike-cli.exe smoke test failed with exit code $LASTEXITCODE" }
 

@@ -1,0 +1,595 @@
+/* ------------------------------------------------------------------------- *
+ * StreamStrike — PWDS Light Studio Theme (WCAG 2.1 AA Daylight Console)     *
+ *                                                                           *
+ * Daylight broadcast studio palette with >= 4.5:1 text & button contrast,   *
+ * >= 3:1 borders & icons, 2px Strike Violet focus rings, broadcast tally    *
+ * Controls hierarchy, and tabular monospace telemetry.                      *
+ * ------------------------------------------------------------------------- */
+
+@OBSThemeMeta {
+    name: 'PWDS Light Studio';
+    id: 'com.pwds.StreamStrike.LightStudio';
+    extends: 'com.obsproject.Yami.Light';
+    author: 'PWDS';
+    dark: 'false';
+}
+
+@OBSThemeVars {
+    /* Strike Violet brand ramp (AA/AAA on light & white text on fills) */
+    --purple1: #4C1D95;
+    --purple2: #5B21B6;
+    --purple3: #6D28D9;
+    --purple4: #5B21B6;
+    --purple5: #4C1D95;
+    --purple6: #3B1675;
+
+    --blue1: #4C1D95;
+    --blue2: #5B21B6;
+    --blue3: #5B21B6;
+    --blue4: #4C1D95;
+    --blue5: #3B1675;
+    --blue6: #EDE9FE;
+
+    /* Broadcast semantic tally colors */
+    --red1: #991B1B;
+    --red2: #B91C1C;
+    --red3: #B91C1C;
+    --red4: #991B1B;
+    --red5: #7F1D1D;
+    --red6: #FEE2E2;
+
+    --green1: #166534;
+    --green2: #15803D;
+    --green3: #15803D;
+    --green4: #047857;
+    --green5: #065F46;
+    --green6: #DCFCE7;
+
+    --yellow1: #92400E;
+    --yellow2: #A16207;
+    --yellow3: #A16207;
+    --yellow4: #92400E;
+    --yellow5: #78350F;
+    --yellow6: #FEF3C7;
+
+    /* Daylight studio neutral ramp */
+    --grey1: #434E6B;
+    --grey2: #687494;
+    --grey3: #EDF1FA;
+    --grey4: #FFFFFF;
+    --grey5: #E1E6F2;
+    --grey6: #F7F9FC;
+    --grey7: #E8ECF4;
+    --grey8: #DCE2F0;
+
+    --black1: #121624;
+    --black2: #1E2436;
+    --black3: #2E364F;
+    --black4: #424C66;
+    --black5: #56617D;
+
+    --bg_window: #E8ECF4;
+    --bg_base: #F7F9FC;
+    --bg_preview: #10131C;
+    --dock_header_bg: #E1E6F2;
+    --border_subtle: #8B96B2;
+
+    --primary: #5B21B6;
+    --primary_light: #6D28D9;
+    --primary_lighter: #4C1D95;
+    --primary_dark: #4C1D95;
+    --primary_darker: #3B1675;
+
+    --tally_live_bg: #B91C1C;
+    --tally_live_hover: #991B1B;
+    --tally_live_down: #7F1D1D;
+    --tally_live_border: #7F1D1D;
+
+    --rec_idle_bg: #FFF1F2;
+    --rec_idle_hover: #FFE4E6;
+    --rec_idle_border: #BE123C;
+
+    --studio_active_bg: #92400E;
+    --studio_active_hover: #78350F;
+    --studio_active_border: #451A03;
+
+    --aux_active_bg: #047857;
+    --aux_active_hover: #065F46;
+    --aux_active_border: #064E3B;
+
+    --utility_btn_bg: #EDF1F8;
+    --utility_btn_hover: #E1E6F2;
+    --utility_btn_border: #687494;
+
+    --text: #121624;
+    --text_light: #1E2436;
+    --text_on_accent: #FFFFFF;
+    --text_muted: #424C66;
+    --text_disabled: #56617D;
+    --text_inactive: #2E364F;
+
+    --highlight_width: 2px;
+    --highlight_color: #5B21B6;
+    --border_highlight: #5B21B6;
+    --focus_ring: #5B21B6;
+
+    --font_small: max(8.5pt, calc(0.85pt * var(--font_base_value)));
+    --font_xsmall: max(8pt, calc(0.8pt * var(--font_base_value)));
+
+    --border_color: #8B96B2;
+    --border_radius: 5px;
+    --border_radius_small: 3px;
+    --border_radius_large: 7px;
+
+    --input_bg: #FFFFFF;
+    --input_bg_hover: #F2F5FC;
+    --input_bg_focus: #FFFFFF;
+    --input_border: #687494;
+    --input_border_hover: #434E6B;
+    --input_border_focus: #5B21B6;
+
+    --button_bg: #FFFFFF;
+    --button_bg_hover: #EDF1FA;
+    --button_bg_down: #DCE3F2;
+    --button_bg_disabled: #EAEEF7;
+
+    --button_border: #687494;
+    --button_border_hover: #434E6B;
+    --button_border_focus: #5B21B6;
+
+    --list_item_bg_selected: #5B21B6;
+    --list_item_bg_hover: #E5EAF7;
+
+    --tab_bg: #E8ECF4;
+    --tab_bg_hover: #DCE3F2;
+    --tab_bg_down: #5B21B6;
+    --tab_bg_disabled: #E8ECF4;
+
+    --tab_border: #8B96B2;
+    --tab_border_hover: #434E6B;
+    --tab_border_focus: #5B21B6;
+    --tab_border_selected: #5B21B6;
+
+    --scrollbar_bg: #E8ECF4;
+    --scrollbar_handle: #9AA5C2;
+    --scrollbar_hover: #687494;
+    --scrollbar_down: #5B21B6;
+    --scrollbar_border: #8B96B2;
+
+    --palette_window: #E8ECF4;
+    --palette_windowText: #121624;
+    --palette_base: #F7F9FC;
+    --palette_light: #FFFFFF;
+    --palette_mid: #DCE2F0;
+    --palette_dark: #8B96B2;
+    --palette_highlight: #5B21B6;
+    --palette_highlightedText: #FFFFFF;
+    --palette_text: #121624;
+    --palette_link: #5B21B6;
+    --palette_linkVisited: #4C1D95;
+    --palette_button: #FFFFFF;
+    --palette_buttonText: #121624;
+    --palette_text_active: #121624;
+    --palette_text_disabled: #56617D;
+    --palette_text_inactive: #2E364F;
+}
+
+QWidget {
+    font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', '.AppleSystemUIFont', 'Noto Sans', sans-serif;
+    color: var(--text);
+    selection-background-color: var(--primary);
+    selection-color: var(--text_on_accent);
+}
+
+.text-bright {
+    color: var(--primary);
+}
+
+.text-muted {
+    color: var(--text_muted);
+}
+
+.text-danger {
+    color: var(--red2);
+}
+
+.text-success {
+    color: var(--green2);
+}
+
+.text-warning {
+    color: var(--yellow2);
+}
+
+StatusBarWidget QLabel#streamTime,
+StatusBarWidget QLabel#recordTime,
+StatusBarWidget QLabel#cpuUsage,
+StatusBarWidget QLabel#fpsCurrent,
+StatusBarWidget QLabel#kbps,
+StatusBarWidget QLabel#droppedFrames,
+StatusBarWidget QLabel#delayInfo,
+VolumeControl #volLabel,
+#previewScalePercent,
+QSpinBox,
+QDoubleSpinBox {
+    font-family: 'Cascadia Mono', 'Consolas', 'JetBrains Mono', 'SF Mono', monospace;
+}
+
+QMenuBar {
+    background-color: var(--bg_window);
+    border-bottom: 1px solid var(--border_subtle);
+    padding: 2px 4px;
+}
+
+QMenuBar::item {
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 4px;
+}
+
+QMenuBar::item:selected,
+QMenuBar::item:pressed {
+    background-color: var(--primary);
+    color: var(--text_on_accent);
+}
+
+QMenu,
+QMenu > QMenu {
+    background-color: #FFFFFF;
+    border: 1px solid #687494;
+    border-radius: 6px;
+    padding: 5px;
+}
+
+QMenu::item {
+    color: var(--text);
+    padding: 6px 22px 6px 12px;
+    border-radius: 4px;
+}
+
+QMenu::item:selected {
+    background-color: var(--primary);
+    color: var(--text_on_accent);
+}
+
+QToolTip {
+    background-color: #121624;
+    color: #FFFFFF;
+    border: 1px solid #434E6B;
+    border-radius: 4px;
+    padding: 5px 9px;
+}
+
+QDockWidget {
+    font-size: var(--font_small);
+    font-weight: 600;
+    color: var(--text);
+}
+
+QDockWidget::title {
+    text-align: left;
+    background-color: var(--dock_header_bg);
+    border: 1px solid var(--border_subtle);
+    padding: 6px 10px;
+    border-top-left-radius: var(--border_radius);
+    border-top-right-radius: var(--border_radius);
+}
+
+OBSDock > QWidget {
+    background-color: var(--bg_base);
+    border: 1px solid var(--border_subtle);
+    border-top: none;
+    border-bottom-left-radius: var(--border_radius);
+    border-bottom-right-radius: var(--border_radius);
+}
+
+OBSQTDisplay {
+    qproperty-displayBackgroundColor: var(--bg_preview);
+    border: 1px solid var(--border_subtle);
+    border-radius: 4px;
+}
+
+#previewXContainer {
+    background-color: var(--bg_base);
+    border: 1px solid var(--border_subtle);
+    border-radius: 4px;
+    padding: 2px 4px;
+    margin-top: 4px;
+}
+
+#previewScalePercent,
+#previewScalingMode {
+    font-size: var(--font_small);
+    min-height: 24px;
+    max-height: 36px;
+    padding: 2px 8px;
+    color: var(--text);
+}
+
+#previewScalingMode {
+    background-color: var(--input_bg);
+    border: 1px solid var(--input_border);
+    border-radius: 4px;
+}
+
+#previewZoomInButton,
+#previewZoomOutButton {
+    background-color: var(--input_bg);
+    color: var(--text);
+    min-width: 24px;
+    min-height: 22px;
+    max-width: 30px;
+    max-height: 28px;
+    padding: 2px 6px;
+    margin: 0px 2px;
+    border: 1px solid var(--border_subtle);
+    border-radius: 4px;
+}
+
+#previewZoomInButton:hover,
+#previewZoomOutButton:hover {
+    background-color: var(--button_bg_hover);
+    border-color: var(--input_border_hover);
+}
+
+#previewZoomInButton:focus,
+#previewZoomOutButton:focus,
+#previewScalingMode:focus {
+    border: 2px solid var(--focus_ring);
+}
+
+#contextContainer {
+    background-color: var(--bg_base);
+    border: 1px solid var(--border_subtle);
+    border-radius: var(--border_radius);
+    margin-top: 5px;
+    padding: 3px 6px;
+}
+
+#contextSourceLabel {
+    color: var(--text_muted);
+    font-weight: 500;
+    padding: 0px 6px;
+}
+
+OBSDock QToolBar {
+    background-color: #EDF1F8;
+    border-top: 1px solid var(--border_subtle);
+    padding: 3px 4px;
+    min-height: 32px;
+    max-height: 44px;
+    spacing: 2px;
+}
+
+OBSDock QToolBar QToolButton {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    min-width: 24px;
+    min-height: 24px;
+    max-width: 38px;
+    max-height: 36px;
+    margin: 1px;
+    padding: 3px 4px;
+    icon-size: 16px;
+}
+
+OBSDock QToolBar QToolButton:hover {
+    background-color: #DCE3F2;
+    border-color: var(--button_border_hover);
+}
+
+OBSDock QToolBar QToolButton:focus {
+    border: 2px solid var(--focus_ring);
+}
+
+#transitionsFrame {
+    padding: 8px;
+}
+
+#transitionAdd,
+#transitionRemove,
+#transitionProps,
+.btn-tool {
+    background-color: var(--button_bg);
+    color: var(--text);
+    border: 1px solid var(--button_border);
+    border-radius: 5px;
+    min-width: 30px;
+    min-height: 28px;
+    padding: 4px 7px;
+    margin: 2px 2px;
+    icon-size: 16px;
+}
+
+#transitionAdd:focus,
+#transitionRemove:focus,
+#transitionProps:focus,
+.btn-tool:focus {
+    border: 2px solid var(--focus_ring);
+}
+
+#transitionAdd:disabled,
+#transitionRemove:disabled,
+#transitionProps:disabled,
+.btn-tool:disabled {
+    background-color: var(--button_bg_disabled);
+    border: 1px solid #C2CADC;
+    color: var(--text_disabled);
+}
+
+#controlsFrame {
+    padding: 8px;
+}
+
+#controlsFrame QPushButton {
+    min-height: 30px;
+    max-height: 44px;
+    padding: 6px 14px;
+    margin: 3px 2px;
+    font-weight: 600;
+    border-radius: 5px;
+}
+
+#streamButton,
+#broadcastButton {
+    background-color: var(--primary);
+    color: var(--text_on_accent);
+    border: 1px solid var(--primary_dark);
+}
+
+#streamButton:hover,
+#broadcastButton:hover {
+    background-color: var(--primary_light);
+    color: var(--text_on_accent);
+}
+
+#recordButton {
+    background-color: var(--rec_idle_bg);
+    color: var(--text);
+    border: 1px solid var(--rec_idle_border);
+}
+
+#recordButton:hover {
+    background-color: var(--rec_idle_hover);
+    border-color: var(--red2);
+}
+
+#modeSwitch {
+    background-color: #FFFFFF;
+    color: var(--text);
+    border: 1px solid var(--button_border);
+}
+
+#settingsButton {
+    background-color: var(--utility_btn_bg);
+    color: var(--text);
+    border: 1px solid var(--utility_btn_border);
+    font-weight: 500;
+}
+
+#streamButton:!hover:!pressed.state-active,
+#recordButton:!hover:!pressed.state-active,
+#broadcastButton:!hover:!pressed.state-active {
+    background-color: var(--tally_live_bg);
+    border: 1px solid var(--tally_live_border);
+    color: var(--text_on_accent);
+}
+
+#streamButton:hover:!pressed.state-active,
+#recordButton:hover:!pressed.state-active,
+#broadcastButton:hover:!pressed.state-active {
+    background-color: var(--tally_live_hover);
+    color: var(--text_on_accent);
+}
+
+#modeSwitch:!hover:!pressed.state-active,
+#pauseRecordButton:!hover:!pressed.state-active {
+    background-color: var(--studio_active_bg);
+    border: 1px solid var(--studio_active_border);
+    color: var(--text_on_accent);
+}
+
+#replayBufferButton:!hover:!pressed.state-active,
+#virtualCamButton:!hover:!pressed.state-active {
+    background-color: var(--aux_active_bg);
+    border: 1px solid var(--aux_active_border);
+    color: var(--text_on_accent);
+}
+
+QPushButton {
+    background-color: var(--button_bg);
+    color: var(--text);
+    border: 1px solid var(--button_border);
+    border-radius: var(--border_radius);
+    min-height: var(--input_height);
+    max-height: 46px;
+}
+
+QPushButton:focus,
+QToolButton:focus,
+QComboBox:focus,
+QLineEdit:focus,
+QSpinBox:focus,
+QDoubleSpinBox:focus,
+QListWidget:focus,
+QListView:focus,
+QTabBar::tab:focus {
+    border: 2px solid var(--focus_ring);
+}
+
+QListWidget::item:selected,
+QListView::item:selected {
+    background-color: var(--primary);
+    color: var(--text_on_accent);
+}
+
+QTabBar::tab:selected {
+    background-color: var(--primary);
+    color: var(--text_on_accent);
+}
+
+.label-preview-title {
+    color: var(--text);
+}
+
+.btn-monitor.checked {
+    background-color: var(--aux_active_bg);
+    color: var(--text_on_accent);
+}
+
+VolumeControl .mixer-category,
+VolumeControl.volume-pinned .mixer-category {
+    background-color: var(--primary);
+    color: var(--text_on_accent);
+}
+
+VolumeControl.volume-preview .mixer-category {
+    background-color: var(--aux_active_bg);
+    color: var(--text_on_accent);
+}
+
+VolumeMeter {
+    color: #3B455E;
+    font-size: 8pt;
+    font-weight: 600;
+    qproperty-backgroundNominalColor: #BBF7D0;
+    qproperty-backgroundWarningColor: #FDE68A;
+    qproperty-backgroundErrorColor: #FECACA;
+    qproperty-foregroundNominalColor: #15803D;
+    qproperty-foregroundWarningColor: #D97706;
+    qproperty-foregroundErrorColor: #DC2626;
+    qproperty-magnitudeColor: #121624;
+    qproperty-majorTickColor: #1E2436;
+    qproperty-minorTickColor: #56617D;
+}
+
+VolumeControl #volLabel {
+    color: var(--text_muted);
+    font-weight: 600;
+    min-width: 56px;
+}
+
+OBSBasicStatusBar {
+    background-color: #E1E6F2;
+    border-top: 1px solid var(--border_subtle);
+    min-height: 28px;
+}
+
+StatusBarWidget > QFrame {
+    border: 0px solid var(--border_subtle);
+    border-left-width: 1px;
+    padding: 2px 12px;
+}
+
+StatusBarWidget QLabel {
+    color: var(--text);
+    font-size: var(--font_small);
+}
+
+idian--CheckBox.hover::indicator,
+idian--CheckBox.checked.hover::indicator,
+idian--Row.hover > idian--CheckBox.row-buddy::indicator,
+idian--Row.hover > idian--CheckBox.row-buddy.checked::indicator {
+    border-color: var(--grey1);
+}

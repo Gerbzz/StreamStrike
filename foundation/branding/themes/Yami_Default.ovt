@@ -1,0 +1,15 @@
+/* ------------------------------------------------------------------------- *
+ * StreamStrike Default Theme Variant Bridge                                 *
+ *                                                                           *
+ * Maps the default Yami variant slot (com.obsproject.Yami.Original) onto    *
+ * PWDS Dark Studio so fresh profiles and prebuilt OBS 33.0.3 runtimes       *
+ * immediately render StreamStrike's committed PWDS Dark Studio palette.     *
+ * ------------------------------------------------------------------------- */
+
+@OBSThemeMeta {
+    name: 'Default (PWDS Dark Studio)';
+    id: 'com.obsproject.Yami.Original';
+    extends: 'com.pwds.StreamStrike.DarkStudio';
+    author: 'PWDS';
+    dark: 'true';
+}

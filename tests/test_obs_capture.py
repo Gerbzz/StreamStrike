@@ -26,7 +26,7 @@ class NativeCapture(unittest.TestCase):
         (self.out/'state-active.png').write_bytes(png(1024,1024,lambda x,y:(200,20,30,255)))
         (self.out/'state-paused.png').write_bytes(png(1024,1024,lambda x,y:(240,170,20,255)))
         (self.out/'native.png').write_bytes(png(800,500,lambda x,y:(x%256,y%256,(x+y)%256,255)))
-        self.runtime={'status':'captured','kind':'native-window-framebuffer','platform':'xcb','title':'StreamStrike - OBS 33.0.3-streamstrike',
+        self.runtime={'status':'captured','kind':'native-window-framebuffer','platform':'xcb','title':'StreamStrike 33.0.3 — Profile: StreamStrike fixture — Scenes: StreamStrike fixture',
          'width':800,'height':500,'resourceSHA256':'ea1db3fd552de57b80f36106a2188c48e0f06d1adbdd106ec3dda63c26ecd79a',
          'nativeWindowId':'123','captureMethod':'QScreen::grabWindow(root,frameGeometry)','captureRegion':[0,0,800,500],
          'trayAvailable':True,'trayVisible':True,'iconStateProof':'actual-tray-object-presentation-only','capturedUTC':'2026-10-24T00:00:00.000Z'}
@@ -73,6 +73,16 @@ class NativeCapture(unittest.TestCase):
     def test_reconstructed_or_offscreen_image_rejected(self):
         self.runtime['platform']='offscreen';self.save()
         with self.assertRaisesRegex(ValueError,'native'):self.check()
+    def test_windows_qpa_native_capture_accepted(self):
+        self.runtime['platform']='windows'
+        self.runtime['captureMethod']='QScreen::grabWindow(winId)'
+        self.save()
+        result=self.check()
+        self.assertEqual(result['runtime']['platform'],'windows')
+    def test_unbranded_obs_window_title_rejected(self):
+        self.runtime['title']='OBS 33.0.3 - Profile: Untitled'
+        self.save()
+        with self.assertRaisesRegex(ValueError,'title'):self.check()
     def test_absent_actual_tray_rejected(self):
         self.runtime['trayAvailable']=False;self.save()
         with self.assertRaisesRegex(ValueError,'tray'):self.check()

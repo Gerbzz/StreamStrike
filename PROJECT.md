@@ -17,12 +17,14 @@
 
 ---
 
-## 2. 2026 Dark-Studio Native Qt UI & Isolation Modernization
+## 2. 2026 PWDS Dark & Light Studio Native Qt UI & Isolation Modernization
 
-- **OBS `33.0.3` Dark-Studio Native Qt 6 Frontend:** Retains OBS Studio's dark Qt 6 broadcast interface (`Yami` dark theme with crisp vector SVG scene/source toolbars verified at pixel level by `StreamStrikeCapture::toolbarIconReadiness`) while retiring the early experimental custom `eframe` prototype.
-- **StreamStrike Product & Tray Identity (`StreamStrikeBranding.hpp`, `obs.rc.in`):**
-  - Embeds the approved StreamStrike geometric mark (`assets/branding/StreamStrike-logo.png`, SHA-256 `86acca5004fbe90a471230159b452d3eb4a3663db30dac5d26523f43f470d926`) and 7-size Windows `assets/branding/StreamStrike.ico` (16/24/32/48/64/128/256 px) across `StreamStrike.exe`, `obs64.exe`, Qt window/application icons, and `PWDS` / `StreamStrike` PE `VERSIONINFO`.
-  - Sets window title to `StreamStrike - OBS 33.0.3-streamstrike`, desktop entry ID to `com.pwds.streamstrike`, and system tray tooltip/notifications to `StreamStrike` with distinct **Idle**, **Active** (red badge), and **Paused** (amber knock-out pause bars) tray states.
+- **PWDS Dark Studio & PWDS Light Studio Qt 6 Themes (`foundation/branding/themes/`):** Ships committed `PWDS_Dark_Studio.ovt` (`com.pwds.StreamStrike.DarkStudio`, default via `ui-config.h.in` and `Yami_Default.ovt`) and `PWDS_Light_Studio.ovt` (`com.pwds.StreamStrike.LightStudio`) with WCAG 2.1 AA contrast (>= 4.5:1 text/buttons/links, >= 3:1 borders/controls), visible 2px keyboard focus rings, broadcast tally Controls deck hierarchy (Strike Violet primary Stream CTA, Crimson-tinted/live Record, Amber Studio Mode, Emerald auxiliary active states), tabular monospace telemetry (`Cascadia Mono`/`Consolas`), unified DPI-safe toolbar hit targets, and crisp vector SVG scene/source toolbars verified by `StreamStrikeCapture::toolbarIconReadiness`.
+- **StreamStrike Product, About & Tray Identity (`StreamStrikeBranding.hpp`, `OBSAbout.cpp`, `OBSBasic_MainControls.cpp`, `obs.rc.in`):**
+  - Embeds the approved v2 StreamStrike geometric camera mark (`assets/branding/StreamStrike-logo.png`, SHA-256 `ea1db3fd552de57b80f36106a2188c48e0f06d1adbdd106ec3dda63c26ecd79a`) and 7-size Windows `assets/branding/StreamStrike.ico` (16/24/32/48/64/128/256 px) across `StreamStrike.exe`, `obs64.exe`, Qt window/application icons, About dialog, and `PWDS` / `StreamStrike` PE `VERSIONINFO`.
+  - Sets clean product window titles (`StreamStrike 33.0.3` / `StreamStrike Studio 33.0.3`), desktop entry ID `com.pwds.StreamStrike`, brand-safe Help links (removing upstream `obsproject.com` Discord/log-upload/crash-upload leaks and dead disabled updater items), and system tray tooltip/notifications with distinct **Idle**, **Active** (red badge), and **Paused** (amber knock-out pause bars) states.
+- **Native `.streamstrike` File Association & OBS Scene-Collection Bridge (`src/obs_bridge.rs`, `StreamStrikeLauncher.cpp`):**
+  - Opening any `.streamstrike` file with `StreamStrike.exe` invokes sibling `streamstrike-cli.exe install-obs` to convert scenes, display/window sources, and audio gain/mute settings into an OBS 33.0.3 scene collection inside the isolated StreamStrike profile without mutating the original `.streamstrike` file, then launches `obs64.exe` directly into that collection and active scene.
 - **Strict Configuration & Process Coexistence (`StreamStrikeConfig.hpp`, `platform-windows.cpp`):**
   - Non-portable profiles, scene collections, logs, crash sentinels, and plugin configs resolve exclusively to `%APPDATA%\StreamStrike` on Windows (`$XDG_CONFIG_HOME/StreamStrike` on Linux, `~/Library/Application Support/StreamStrike` on macOS, or `STREAMSTRIKE_CONFIG_DIR`).
   - Windows single-instance mutexes use `StreamStrikeCore` / `StreamStrikePortable` (and `/com/pwds/streamstrike` on X11), guaranteeing zero collision with or modification of any existing stock OBS Studio installation.
@@ -50,8 +52,11 @@ cargo metadata --no-deps --format-version 1
 cargo test --locked --all-targets
 cargo run --locked --bin streamstrike -- show docs/evidence/demo.streamstrike
 
-# Cross-platform Python donor & capture contract tests
-python -m unittest tests/test_obs_foundation.py tests/test_obs_capture.py -v
+# Cross-platform Python donor, capture, and WCAG theme contract tests
+python -m unittest tests/test_obs_foundation.py tests/test_obs_capture.py tests/test_theme_and_branding_contracts.py -v
+
+# Live Windows x64 GUI end-to-end smoke suite (isolated NTFS-junction sandbox)
+python tests/e2e_windows_smoke.py --bundle-dir C:\Dev\apps\StreamStrike
 ```
 
 On Ubuntu 26.04 (with `gcc`, `readelf`, and `ldd` present), run the full ELF closure and 200,000-pattern C/Rust fader differential suite:

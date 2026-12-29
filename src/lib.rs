@@ -4,8 +4,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 pub mod editor;
-pub mod storage;
+pub mod obs_bridge;
 pub mod obs_scalar;
+pub mod storage;
 
 pub const PROJECT_VERSION: u32 = 1;
 pub const MAX_PROJECT_BYTES: u64 = 1024 * 1024;
