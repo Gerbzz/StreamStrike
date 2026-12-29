@@ -1,42 +1,86 @@
 <p align="center">
-  <img src="assets/branding/StreamStrike-logo.png" alt="StreamStrike product logo" width="128" height="128">
+  <a href="https://gerbzz.github.io/StreamStrike/"><strong>StreamStrike website</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/Gerbzz/StreamStrike/releases/latest">Windows download</a>
+  &nbsp; · &nbsp; <a href="https://gerbzz.github.io/StreamStrike/#ch-timeline">Gallery</a>
 </p>
 
 <p align="center">
-  <a href="https://prowebdevsolutions.com"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/PWDS-logo-orange.svg">
-    <img src="assets/branding/PWDS-logo.png" alt="PWDS company logo" width="120">
-  </picture></a>
+  <a href="https://gerbzz.github.io/StreamStrike/"><img src="assets/branding/StreamStrike-logo.png" width="112" height="112" alt="StreamStrike product logo" /></a>
 </p>
-<p align="center"><strong>Published by PWDS</strong></p>
 
 <h1 align="center">StreamStrike</h1>
 
-**StreamStrike** is PWDS's desktop live-streaming and gameplay recording studio built directly on the official **OBS Studio `33.0.3`** native C/C++ & Qt 6 engine (`obsproject/obs-studio@f2aa9ce69caa7239ef26660b5889de4f53d9880e`, upgraded +29 commits from `33.0.0`), paired with a hash-locked StreamStrike identity/isolation overlay and bounded `#![no_std]` Rust `libobs` module boundaries.
+<p align="center">
+  <strong>Desktop live-streaming and gameplay recording studio built on pinned OBS Studio <code>33.0.3</code> with bounded <code>#![no_std]</code> Rust audio faders, isolated profiles, and portable Windows releases.</strong>
+</p>
 
-## Key Capabilities & 33.0.3 Upgrade Highlights
+<p align="center">
+  OBS 33.0.3 + Bounded Rust &nbsp; · &nbsp; Windows x64 &amp; Linux &nbsp; · &nbsp; <a href="evidence/upstream/COPYING">GPL-2.0-or-later</a> &nbsp; · &nbsp; <a href="https://github.com/Gerbzz/StreamStrike/actions/workflows/release-windows.yml">Windows builds</a> &nbsp; · &nbsp; <a href="ATTRIBUTION.md">Attribution</a>
+</p>
 
-- **Pinned OBS `33.0.3` Foundation (`f2aa9ce69caa7239ef26660b5889de4f53d9880e`):**
-  - Pulls all 29 stable `33.0.1`–`33.0.3` fixes over `33.0.0` (`72e86655`), including critical Windows startup and D3D11 stale vertex-buffer crash fixes, **WebGPU support on Windows for browser sources** (`obs-browser` `2.27.6` + CEF `7871` v2), Hybrid MP4 time-splitting fix, YouTube AutoStop fix, OAuth login navigation crash fix, DeckLink audio dropout fix, Windows VirtualCam DLL lock/thread-safety fixes, and MSVC `14.44` toolset support.
-- **Isolated User Profiles & Coexistence (`%APPDATA%\StreamStrike`):**
-  - Non-portable configuration, profiles, scene collections, logs, crash sentinels, and plugin settings resolve under `%APPDATA%\StreamStrike` on Windows (`$XDG_CONFIG_HOME/StreamStrike` on Linux, `~/Library/Application Support/StreamStrike` on macOS, or `STREAMSTRIKE_CONFIG_DIR`), with an isolated single-instance mutex (`StreamStrikeCore` / `/com/pwds/streamstrike`). Existing stock OBS Studio installations and profiles are never touched or clobbered.
-  - Windows portable packaging bundles `portable_mode.txt` and `disable_updater.txt` alongside `COPYING` and `build-manifest.json` for `PWDS-Strike-Launcher`.
-- **Upstream Auto-Updater Disabled:**
-  - `OBSApp::IsUpdaterDisabled()` returns `true` and `EnableAutoUpdates` defaults to `false`, ensuring StreamStrike never queries `obsproject.com` update manifests or prompts users to overwrite StreamStrike with upstream OBS builds.
-- **Cross-Platform Branded Qt & Windows PE Identity:**
-  - Wires the approved StreamStrike geometric mark (`assets/branding/StreamStrike-logo.png` + 7-size Windows `assets/branding/StreamStrike.ico`) into the Qt application/window icon, `StreamStrike - OBS 33.0.3-streamstrike` title, Windows PE `VERSIONINFO`/icon resource (`obs.rc.in`), and idle/active/paused system tray icons.
+<p align="center">
+  <a href="https://gerbzz.github.io/StreamStrike/"><img src="assets/screenshots/streamstrike-obs-linux-20261024.png" width="100%" alt="Verified native StreamStrike-branded OBS Qt 6 dark-studio workspace with Scenes, Sources, Audio Mixer, Scene Transitions, and Controls" /></a>
+</p>
+
+<sub>Historical Linux X11 native window capture from <a href="https://github.com/Gerbzz/StreamStrike/commit/aa18f3bcb9cf696933e08e0116debc07bd15c18b"><code>aa18f3bc</code></a> (<a href="https://github.com/Gerbzz/StreamStrike/actions/runs/40121353686">hosted run 40121353686</a>; <a href="assets/screenshots/streamstrike-obs-linux-20261024.provenance.json">provenance sidecar</a>), verifying the native OBS Qt dark UI with StreamStrike window/tray branding and original SVG toolbar icons. Fresh <code>33.0.3</code> Ubuntu 26.04 and Windows Server 2025 builds execute in <a href=".github/workflows/obs-foundation.yml"><code>.github/workflows/obs-foundation.yml</code></a>.</sub>
+
+## Quick Start
+
+<p align="center">
+  <img src="docs/assets/streamstrike-overview.svg" alt="OBS 33.0.3 native engine, bounded Rust audio faders, and isolated StreamStrike profiles." width="100%" />
+</p>
+
+1. Download the [latest Windows x64 portable ZIP](https://github.com/Gerbzz/StreamStrike/releases/latest) (`StreamStrike-windows-x64.zip`), extract it to any folder, and open `StreamStrike.exe`.
+2. Verify your download in PowerShell against `StreamStrike-windows-x64.zip.sha256` or `SHA256SUMS.txt` attached to the same release:
+   ```powershell
+   Get-FileHash .\StreamStrike-windows-x64.zip -Algorithm SHA256
+   ```
+3. StreamStrike launches `bin\64bit\obs64.exe` with zero console flash and ships `portable_mode.txt` and `disable_updater.txt` alongside `COPYING` and `build-manifest.json` for `PWDS-Strike-Launcher`.
+4. Non-portable profiles, scene collections, logs, crash sentinels, and plugin settings stay isolated under `%APPDATA%\StreamStrike` (or `$XDG_CONFIG_HOME/StreamStrike` on Linux, `~/Library/Application Support/StreamStrike` on macOS, or `STREAMSTRIKE_CONFIG_DIR`) with separate single-instance locks (`StreamStrikeCore` / `/com/pwds/streamstrike`). Existing stock OBS Studio installations and profiles are never touched.
+
+## Inside the Studio
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/assets/streamstrike-studio-deck.png"><img src="docs/assets/streamstrike-studio-deck.png" width="100%" alt="Detail view of Sources, Properties, Filters, Audio Mixer, Scene Transitions, and Broadcast Controls" /></a>
+      <br/><strong>OBS 33.0.3 + <code>#![no_std]</code> Rust audio faders</strong><br/>
+      Pinned to <code>obsproject/obs-studio@f2aa9ce6</code> (+29 fixes over 33.0.0) with <code>obs-browser</code> 2.27.6 + CEF 7871 v2 (WebGPU on Windows), D3D11/VirtualCam/Hybrid MP4/DeckLink fixes, and all six <code>iec</code>/<code>cubic</code>/<code>log</code> audio fader conversion bodies linked into <code>libobs</code> from Rust.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/assets/streamstrike-controls-deck.png"><img src="docs/assets/streamstrike-controls-deck.png" width="100%" alt="Detail view of Scene Transitions, Start Streaming, Start Recording, Studio Mode, Settings, and live CPU/FPS status telemetry" /></a>
+      <br/><strong>Isolated coexistence &amp; zero upstream updater leaks</strong><br/>
+      <code>OBSApp::IsUpdaterDisabled()</code> returns <code>true</code>, <code>EnableAutoUpdates</code> defaults to <code>false</code>, Windows builds pass <code>-DENABLE_UPDATER=OFF</code>, and CI fails closed if any upstream <code>*updater*.exe</code> leaks into the bundle.
+    </td>
+  </tr>
+</table>
+
+- **Cross-Platform Branded Qt & Windows PE Identity:** Wires the approved v2 StreamStrike mark (`assets/branding/StreamStrike-logo.png` + 7-size Windows `assets/branding/StreamStrike.ico`) into Qt application/window icons, `StreamStrike - OBS 33.0.3-streamstrike` title, Windows PE `VERSIONINFO`/icon resources (`obs.rc.in`), and distinct **Idle**, **Active** (red badge), and **Paused** (amber knockout bars) system tray states.
 - **Bounded Rust Runtime & Compatibility Modules:**
   - [`foundation/rust-fader/`](docs/OBS_REMAINING_FADERS.md) (`iec.rs`, `#![no_std]`): ports all six OBS fader conversion bodies (`iec`, `cubic`, `log` deflection↔dB) to Rust and links them into `libobs` on both Linux x86_64 (GNU C with 200,000-case FMA/separate build oracle) and Windows x86_64 (MSVC `streamstrike_fader.lib`). System `libm`/UCRT transcendental calls and C fader state remain transitional C/C++.
-  - [`src/obs_scalar.rs`](docs/OBS_SCALAR_PARITY.md): verified Rust port of OBS boolean, UTF-8 string, and numeric settings tier resolution (`user` → `default` → `autoselect`).
-  - Root `streamstrike` crate & CLI: preserves legacy `.streamstrike` JSON project validation, atomic storage, and recovery-sidecar protection.
+  - [`src/obs_scalar.rs`](docs/OBS_SCALAR_PARITY.md): verified Rust port of OBS boolean, UTF-8 string, and numeric settings tier resolution (`user` → `default` → `autoselect`, 216-row C oracle).
+  - Root `streamstrike` crate & `streamstrike-cli.exe`: preserves legacy `.streamstrike` JSON project validation, atomic `.tmp`/`.bak` storage, and recovery-sidecar protection.
 
-## Verified Native OBS Frontend Baseline
+## Development
 
-![Actual StreamStrike-branded OBS frontend with original toolbar icons, in a safe-mode empty-scene fixture](assets/screenshots/streamstrike-obs-linux-20261024.png)
+<details>
+<summary><strong>Workspace guide</strong> · Pinned donor, hash-locked overlay, Win32 launcher, and bounded Rust modules</summary>
 
-Historical Linux X11 native window capture from [`aa18f3bc`](https://github.com/Gerbzz/StreamStrike/commit/aa18f3bcb9cf696933e08e0116debc07bd15c18b) ([hosted run 40121353686](https://github.com/Gerbzz/StreamStrike/actions/runs/40121353686); [provenance sidecar](assets/screenshots/streamstrike-obs-linux-20261024.provenance.json)), verifying the native OBS Qt dark UI with StreamStrike window/tray branding and original SVG toolbar icons. Fresh `33.0.3` Ubuntu 26.04 and Windows Server 2025 builds execute in [`.github/workflows/obs-foundation.yml`](.github/workflows/obs-foundation.yml).
+| Path | What it does |
+| --- | --- |
+| [`foundation/obs-source.lock.json`](foundation/obs-source.lock.json) | Pins official `obsproject/obs-studio@f2aa9ce69caa7239ef26660b5889de4f53d9880e` (`33.0.3`) and SHA-256 source/build checksums. |
+| [`foundation/branding/`](docs/OBS_BRANDING.md) | Hash-locked `overlay.json` plus `StreamStrikeBranding.hpp`, `StreamStrikeConfig.hpp`, and `StreamStrikeCapture.hpp`. |
+| [`foundation/branding/win-launcher/`](foundation/branding/win-launcher/StreamStrikeLauncher.cpp) | Native Win32 GUI `StreamStrike.exe` portable root launcher (`/SUBSYSTEM:WINDOWS`, 7-size `.ico`, forwards args to `bin\64bit\obs64.exe`). |
+| [`foundation/rust-fader/`](docs/OBS_REMAINING_FADERS.md) | `#![no_std]` Rust staticlib (`iec.rs`, `StreamStrikeFader.cmake`) implementing all six OBS audio fader conversion bodies inside `libobs`. |
+| [`src/obs_scalar.rs`](docs/OBS_SCALAR_PARITY.md) | Owned Rust port of OBS three-tier scalar settings resolution (`user` → `default` → `autoselect`). |
+| [`src/`](src/main.rs) | Preserved `.streamstrike` JSON compatibility CLI (`streamstrike-cli.exe`), schema validation, and crash-safe atomic storage (`src/storage.rs`). |
+| [`tools/`](docs/OBS_FOUNDATION.md) | Donor fetch/verify (`obs_foundation.py`), hash-locked branding/build (`obs_branding.py`), ELF/CEF closure (`obs_components.py`, `obs_runtime.py`), and fader verification (`verify_obs_fader.py`). |
+| [`strike-app.json`](strike-app.json) | Canonical PWDS Strike Suite manifest for `PWDS-Strike-Launcher` and Windows release packaging. |
 
-## Developer Build & Verification
+</details>
+
+<details>
+<summary><strong>Build and verify on Windows &amp; Linux</strong></summary>
 
 ### Windows x64 (MSVC 14.44 + CMake 3.28+ + Rust 1.85+/edition 2024)
 
@@ -50,7 +94,7 @@ python tools/obs_branding.py build
 python tools/obs_branding.py evidence
 ```
 
-`tools/obs_branding.py build` on Windows compiles `foundation/streamstrike-obs` with `--preset windows-x64` (`-DENABLE_UPDATER=OFF`), embeds `StreamStrike.ico` and `StreamStrike` PE metadata, links `streamstrike_fader.lib` into `libobs`, builds the root `StreamStrike.exe` portable GUI launcher (`foundation/branding/win-launcher/`), and emits `StreamStrike-33.0.3-windows-x64-portable.zip` plus `build-manifest.json` under `foundation/streamstrike-obs/build_x64/`. Automated GitHub Release packaging (`StreamStrike-windows-x64.zip` + `build-manifest.json`) executes in [`.github/workflows/release-windows.yml`](.github/workflows/release-windows.yml) using [`strike-app.json`](strike-app.json); see [`PROJECT.md`](PROJECT.md) for full architecture and release details.
+`tools/obs_branding.py build` on Windows compiles `foundation/streamstrike-obs` with `--preset windows-x64` (`-DENABLE_UPDATER=OFF`), embeds `StreamStrike.ico` and `StreamStrike` PE metadata, links `streamstrike_fader.lib` into `libobs`, builds the root `StreamStrike.exe` portable GUI launcher, and emits `StreamStrike-33.0.3-windows-x64-portable.zip` plus `build-manifest.json` under `foundation/streamstrike-obs/build_x64/`. Automated GitHub Release packaging (`StreamStrike-windows-x64.zip`, `StreamStrike-<version>-windows-x64-portable.zip`, `SHA256SUMS.txt`, and `build-manifest.json`) executes in [`.github/workflows/release-windows.yml`](.github/workflows/release-windows.yml) using [`strike-app.json`](strike-app.json); see [`PROJECT.md`](PROJECT.md) for full architecture and release details.
 
 ### Ubuntu 26.04 x86_64 (GCC + Ninja + Qt6 SVG plugins + CEF 7871 v2 + Rust)
 
@@ -64,15 +108,25 @@ python3 tools/verify_obs_fader.py
 
 Before building on Ubuntu, retain `.deps/cef_binary_7871_linux_x86_64_v2.tar.xz` (SHA-256 `3f5c74f8c4c4b24dbbe9ff4cff7ba764aa4d0a72127b96976342e4360e435db3`) and its extracted `.deps/cef_binary_7871_linux_x86_64` directory inside the donor checkout so `tools/obs_components.py` can verify full ELF dependency ownership closure. See [`docs/OBS_BRANDING.md`](docs/OBS_BRANDING.md) and [`docs/OBS_FOUNDATION.md`](docs/OBS_FOUNDATION.md).
 
-## Preserved Legacy `.streamstrike` CLI & Parity Tests
+### Preserved Legacy `.streamstrike` CLI & Parity Tests
 
 ```sh
 cargo test --locked --all-targets
-cargo run --locked --bin streamstrike -- show PATH.streamstrike
+cargo run --locked --bin streamstrike -- show docs/evidence/demo.streamstrike
 ```
 
 The root CLI remains a standalone `.streamstrike` JSON compatibility utility (never opening capture devices or overwriting user files in place when recovery sidecars exist).
 
-## License & Attribution
+</details>
 
-OBS Studio is licensed under **`GPL-2.0-or-later`** ([`evidence/upstream/COPYING`](evidence/upstream/COPYING)). See [`ATTRIBUTION.md`](ATTRIBUTION.md) for complete upstream commit provenance, license obligations, and PWDS/StreamStrike artwork details.
+## License, Attribution & Releases
+
+<p align="center">
+  <a href="https://prowebdevsolutions.com"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/PWDS-logo-orange.svg">
+    <img src="assets/branding/PWDS-logo.png" alt="PWDS company logo" width="120">
+  </picture></a>
+</p>
+<p align="center"><strong>Published independently by Pro Web Dev Solutions (PWDS)</strong></p>
+
+OBS Studio and StreamStrike's derived `libobs` parity/fader modules are licensed under **`GPL-2.0-or-later`** ([`evidence/upstream/COPYING`](evidence/upstream/COPYING)). StreamStrike is **not** an official product of, endorsed by, or affiliated with the OBS Project. See [`ATTRIBUTION.md`](ATTRIBUTION.md) for complete upstream commit provenance, license obligations, and PWDS/StreamStrike artwork details, and [`PROJECT.md`](PROJECT.md) for architecture and Windows release signing (`Azure Artifact Signing` + `SHA256SUMS.txt` in [`.github/workflows/release-windows.yml`](.github/workflows/release-windows.yml)).
