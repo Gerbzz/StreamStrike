@@ -5,11 +5,16 @@
         {
             "path": "frontend/OBSApp.cpp",
             "input_sha256": "57ea335292e621f8edfd7dcf7c71a1465b5d39f5d6dad179dac0f6936e87c1f7",
-            "output_sha256": "ecbcc8270a6d0c313ec7a76366604dfd1d051bf19ce398612637ef1ab247de6f",
+            "output_sha256": "bc5bb09bb11bb3c786d79e15d64cdecc0956832278796c1920292a3681881a8a",
             "edits": [
                 {
                     "before": "#include \"OBSApp.hpp\"",
-                    "after": "#include \"OBSApp.hpp\"\n#include <utility/StreamStrikeBranding.hpp>\n#include <utility/StreamStrikeConfig.hpp>",
+                    "after": "#include \"OBSApp.hpp\"\n#include <utility/StreamStrikeBranding.hpp>\n#include <utility/StreamStrikeConfig.hpp>\n#include <utility/StreamStrikeWinTheme.hpp>",
+                    "count": 1
+                },
+                {
+                    "before": "\tif (enableCrashUpload) {\n\t\tcrashWarning.setInformativeText(QTStr(\"CrashHandling.Labels.PrivacyNotice\"));\n\n\t\tQCheckBox *sendCrashReportCheckbox = new QCheckBox(QTStr(\"CrashHandling.Checkbox.SendReport\"));\n\t\tcrashWarning.setCheckBox(sendCrashReportCheckbox);\n\t}",
+                    "after": "\tcrashWarning.setInformativeText(QTStr(\"CrashHandling.Labels.PrivacyNotice\"));\n\tif (enableCrashUpload) {\n\t\tQCheckBox *sendCrashReportCheckbox = new QCheckBox(QTStr(\"CrashHandling.Checkbox.SendReport\"));\n\t\tcrashWarning.setCheckBox(sendCrashReportCheckbox);\n\t}",
                     "count": 1
                 },
                 {
@@ -25,6 +30,16 @@
                 {
                     "before": "setDesktopFileName(\"com.obsproject.Studio\");",
                     "after": "setDesktopFileName(\"com.pwds.StreamStrike\");",
+                    "count": 1
+                },
+                {
+                    "before": "\tbool hasUncleanShutdown = crashHandler_->hasUncleanShutdown();\n\tbool hasNewCrashLog = crashHandler_->hasNewCrashLog();\n\n\tif (hasUncleanShutdown) {\n\t\tUncleanLaunchAction launchAction = handleUncleanShutdown(hasNewCrashLog);\n\n\t\tsafe_mode = launchAction.useSafeMode;\n\n\t\tif (launchAction.sendCrashReport) {\n\t\t\tcrashHandler_->uploadLastCrashLog();\n\t\t}\n\t}",
+                    "after": "\tbool hasUncleanShutdown = crashHandler_->hasUncleanShutdown();\n\n\tif (hasUncleanShutdown) {\n\t\tUncleanLaunchAction launchAction = handleUncleanShutdown(false);\n\n\t\tsafe_mode = launchAction.useSafeMode;\n\t}",
+                    "count": 1
+                },
+                {
+                    "before": "\t\tOBSBasic *main = OBSBasic::Get();\n\t\tif (main) {\n\t\t\tmain->SetDisplayAffinity(window);\n\t\t}",
+                    "after": "\t\tOBSBasic *main = OBSBasic::Get();\n\t\tif (main) {\n\t\t\tmain->SetDisplayAffinity(window);\n\t\t}\n#ifdef _WIN32\n\t\tStreamStrikeWinTheme::applyToWidget(w, currentTheme ? currentTheme->isDark : true);\n#endif",
                     "count": 1
                 },
                 {
@@ -50,6 +65,23 @@
                 {
                     "before": "\tif (portable_mode) {\n\t\tchar path[512];\n\n\t\tif (snprintf(path, sizeof(path), CONFIG_PATH \"/%s\", name) > 0) {",
                     "after": "\tif (portable_mode && !StreamStrikeConfig::hasExplicitOverride()) {\n\t\tchar path[512];\n\n\t\tif (snprintf(path, sizeof(path), CONFIG_PATH \"/%s\", name) > 0) {",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/OBSApp_Themes.cpp",
+            "input_sha256": "f6ad83f618de4f13deea911ded1e8735faa9adbdd2fafadf94b25d176d98a554",
+            "output_sha256": "4b23bfc3a8a3e5cebc0d628c4975500ed89ee765eaadb811437c3ff6645e203e",
+            "edits": [
+                {
+                    "before": "#include <utility/platform.hpp>",
+                    "after": "#include <utility/platform.hpp>\n#include <utility/StreamStrikeWinTheme.hpp>",
+                    "count": 1
+                },
+                {
+                    "before": "#ifdef __APPLE__\n\tSetMacOSDarkMode(theme->isDark);\n#endif",
+                    "after": "#ifdef __APPLE__\n\tSetMacOSDarkMode(theme->isDark);\n#endif\n#ifdef _WIN32\n\tStreamStrikeWinTheme::applyToAllTopLevel(theme->isDark);\n#endif",
                     "count": 1
                 }
             ]
@@ -133,13 +165,52 @@
             ]
         },
         {
+            "path": "frontend/dialogs/LogUploadDialog.cpp",
+            "input_sha256": "50f884a1e8da0db6cc498d556380cad155faebb6894df47e1389c6e08462e35c",
+            "output_sha256": "9649b9e91e453110f47dd55eed639efdd5feb6b06e8f90788d028d9815e88197",
+            "edits": [
+                {
+                    "before": "\tui->privacyNotice->setText(QTStr(\"LogUploadDialog.Labels.PrivacyNotice\"));",
+                    "after": "\tui->privacyNotice->setText(QTStr(\"LogUploadDialog.Labels.PrivacyNotice\"));\n\tui->confirmUploadButton->setVisible(false);\n\tui->copyURL->setVisible(false);\n\tui->analyzeURL->setVisible(false);\n\tui->closeButton->setText(QTStr(\"Close\"));",
+                    "count": 1
+                },
+                {
+                    "before": "\tQUrlQuery queryParameters;\n\tqueryParameters.addQueryItem(\"log_url\", QUrl::toPercentEncoding(ui->urlEdit->text()));\n\tQUrl analyzerUrl = QUrl(\"https://obsproject.com/tools/analyzer\", QUrl::TolerantMode);\n\n\tanalyzerUrl.setQuery(queryParameters);\n\n\tQDesktopServices::openUrl(analyzerUrl);",
+                    "after": "\tQDesktopServices::openUrl(QUrl(\"https://github.com/Gerbzz/StreamStrike/issues\", QUrl::TolerantMode));",
+                    "count": 1
+                }
+            ]
+        },
+        {
+            "path": "frontend/utility/CrashHandler.cpp",
+            "input_sha256": "dfce7ad216962baa4c49d0de138b60c11757a2ea81d39aa074be858bb0e5b9e1",
+            "output_sha256": "ba610f4a504be99cdc0aea6cb509f08bf12a5bd18590e582d52ebc25c7966b20",
+            "edits": [
+                {
+                    "before": "constexpr std::string_view crashUploadURL = \"https://obsproject.com/logs/upload\";",
+                    "after": "constexpr std::string_view crashUploadURL = \"local-only\";",
+                    "count": 1
+                },
+                {
+                    "before": "\t\tuploadLogMessage << \"OBS \" << App()->GetVersionString(false) << \" crash file uploaded at \"",
+                    "after": "\t\tuploadLogMessage << \"StreamStrike \" << App()->GetVersionString(false) << \" crash report generated at \"",
+                    "count": 1
+                },
+                {
+                    "before": "\tif (crashLogUploadThread_) {\n\t\tcrashLogUploadThread_->wait();\n\t}\n\n\tauto uploadThread =\n\t\tstd::make_unique<RemoteTextThread>(crashUploadURL.data(), \"text/plain\", crashLogUploadContent.second);\n\n\tstd::swap(crashLogUploadThread_, uploadThread);\n\n\tconnect(crashLogUploadThread_.get(), &RemoteTextThread::Result, this,\n\t\t&CrashHandler::crashLogUploadResultHandler);\n\n\tlastCrashUploadTime_ = crashLogUploadContent.first;\n\n\tcrashLogUploadThread_->start();",
+                    "after": "\t(void)crashLogUploadContent;\n\temit crashLogUploadFailed(QStringLiteral(\n\t\t\"StreamStrike keeps crash reports local inside your profile folder. \"\n\t\t\"Open Help -> Crash Reports -> Show Crash Reports.\"));",
+                    "count": 1
+                }
+            ]
+        },
+        {
             "path": "frontend/widgets/OBSBasic.cpp",
             "input_sha256": "bf42090d85df7a7cb43715206337e838dde1fef50b07ca222277ffcb7b3a9552",
-            "output_sha256": "c2b55d9f42f4cc25e49cabaef0eca8d435644eb237bcaaa909494bf254fbf614",
+            "output_sha256": "d60cd6423a542ab14143ea0ab6b2491394c4f77eafb5c2e4ef9eee0977076450",
             "edits": [
                 {
                     "before": "#include \"OBSBasic.hpp\"",
-                    "after": "#include \"OBSBasic.hpp\"\n#include <utility/StreamStrikeCapture.hpp>",
+                    "after": "#include \"OBSBasic.hpp\"\n#include <utility/StreamStrikeCapture.hpp>\n#include <utility/StreamStrikeWinTheme.hpp>",
                     "count": 1
                 },
                 {
@@ -149,12 +220,12 @@
                 },
                 {
                     "before": "#if defined(_WIN32) || defined(__APPLE__)\n\tif (App()->IsUpdaterDisabled()) {\n\t\tui->actionCheckForUpdates->setEnabled(false);\n#if defined(_WIN32)\n\t\tui->actionRepair->setEnabled(false);\n#endif\n\t}\n#endif",
-                    "after": "#if defined(_WIN32) || defined(__APPLE__)\n\tif (App()->IsUpdaterDisabled()) {\n\t\tui->actionCheckForUpdates->setEnabled(false);\n\t\tui->actionCheckForUpdates->setVisible(false);\n#if defined(_WIN32)\n\t\tui->actionRepair->setEnabled(false);\n\t\tui->actionRepair->setVisible(false);\n#endif\n\t}\n#endif\n\tif (ui->actionDiscord) {\n\t\tui->actionDiscord->setVisible(false);\n\t}\n\tif (ui->actionUploadCurrentLog) {\n\t\tui->actionUploadCurrentLog->setVisible(false);\n\t}\n\tif (ui->actionUploadLastLog) {\n\t\tui->actionUploadLastLog->setVisible(false);\n\t}\n\tif (ui->actionUploadLastCrashLog) {\n\t\tui->actionUploadLastCrashLog->setVisible(false);\n\t}",
+                    "after": "#if defined(_WIN32) || defined(__APPLE__)\n\tif (App()->IsUpdaterDisabled()) {\n\t\tui->actionCheckForUpdates->setEnabled(false);\n\t\tui->actionCheckForUpdates->setVisible(false);\n#if defined(_WIN32)\n\t\tui->actionRepair->setEnabled(false);\n\t\tui->actionRepair->setVisible(false);\n#endif\n\t}\n#endif\n\tif (ui->actionUploadCurrentLog) {\n\t\tui->actionUploadCurrentLog->setVisible(false);\n\t}\n\tif (ui->actionUploadLastLog) {\n\t\tui->actionUploadLastLog->setVisible(false);\n\t}\n\tif (ui->actionUploadLastCrashLog) {\n\t\tui->actionUploadLastCrashLog->setVisible(false);\n\t}",
                     "count": 1
                 },
                 {
                     "before": "\tApp()->handlePluginLoadState();\n}",
-                    "after": "\tApp()->handlePluginLoadState();\n\tStreamStrikeCapture::schedule(this, trayIcon.data());\n}",
+                    "after": "\tApp()->handlePluginLoadState();\n#ifdef _WIN32\n\tStreamStrikeWinTheme::applyToWidget(this, App()->GetTheme() ? App()->GetTheme()->isDark : true);\n#endif\n\tStreamStrikeCapture::schedule(this, trayIcon.data());\n}",
                     "count": 1
                 },
                 {
@@ -331,7 +402,7 @@
         {
             "path": "frontend/data/locale/en-US.ini",
             "input_sha256": "475995992fde014e6abb52293435c50892726c66d62e0c9857b62779dc8f7cb3",
-            "output_sha256": "4956ce0a4f106e4c0b9d06fddf5a3cfe41d612923038149ae34d2727bcb2430d",
+            "output_sha256": "50c928596d0c5acb97195d7f75166c651297a2f8bb76c9b054caebe800f2ad1d",
             "edits": [
                 {
                     "before": "CrashHandling.Dialog.Title=\"OBS Studio Crash Detected\"",
@@ -462,6 +533,141 @@
                     "before": "PluginManager.Section.Errors.Description=\"These plugins failed to load. Make sure they are up to date and compatible with this version of OBS Studio.\"",
                     "after": "PluginManager.Section.Errors.Description=\"These plugins failed to load. Confirm they are compatible with StreamStrike (OBS 33.0.3 ABI).\"",
                     "count": 1
+                },
+                {
+                    "before": "PluginsFailedToLoad.Text=\"The following OBS plugins failed to load:\\n\\n%1\\nPlease update or remove these plugins.\"",
+                    "after": "PluginsFailedToLoad.Text=\"The following StreamStrike plugins failed to load:\\n\\n%1\\nPlease update or remove these plugins.\"",
+                    "count": 1
+                },
+                {
+                    "before": "AlreadyRunning.Title=\"OBS is already running\"",
+                    "after": "AlreadyRunning.Title=\"StreamStrike is already running\"",
+                    "count": 1
+                },
+                {
+                    "before": "AlreadyRunning.Text=\"OBS is already running! Unless you meant to do this, please shut down any existing instances of OBS before trying to run a new instance. If you have OBS set to minimize to the system tray, please check to see if it's still running there.\"",
+                    "after": "AlreadyRunning.Text=\"StreamStrike is already running! Unless you meant to do this, please close any existing instances of StreamStrike before starting a new one. If StreamStrike minimizes to the system tray, check there first.\"",
+                    "count": 1
+                },
+                {
+                    "before": "CrashHandling.Checkbox.SendReport=\"I have read the privacy policy and consent to the upload.\"",
+                    "after": "CrashHandling.Checkbox.SendReport=\"Keep crash reports local inside my StreamStrike profile folder.\"",
+                    "count": 1
+                },
+                {
+                    "before": "CrashHandling.Errors.UploadJSONError=\"An error occurred while trying to upload the most recent crash log. Please try again later.\"",
+                    "after": "CrashHandling.Errors.UploadJSONError=\"Crash reports remain local inside your StreamStrike profile folder.\"",
+                    "count": 1
+                },
+                {
+                    "before": "CrashHandling.Errors.Title=\"Crash Log Upload Error\"",
+                    "after": "CrashHandling.Errors.Title=\"Local Crash Reports\"",
+                    "count": 1
+                },
+                {
+                    "before": "ConfirmBWTest.Text=\"You have OBS configured in bandwidth test mode. This mode allows for network testing without your channel going live. Once you are done testing, you will need to disable it in order for viewers to be able to see your stream.\\n\\nDo you want to continue?\"",
+                    "after": "ConfirmBWTest.Text=\"StreamStrike is configured in bandwidth test mode. This allows network testing without your channel going live. Disable bandwidth test mode when ready for viewers to see your stream.\\n\\nDo you want to continue?\"",
+                    "count": 1
+                },
+                {
+                    "before": "ConfirmExit.Text=\"OBS is still currently active. All streams/recordings will be shut down.\"",
+                    "after": "ConfirmExit.Text=\"StreamStrike is still currently active. All active streams and recordings will stop.\"",
+                    "count": 1
+                },
+                {
+                    "before": "LogUploadDialog.Labels.Progress=\"Log upload in progress. Please wait...\"",
+                    "after": "LogUploadDialog.Labels.Progress=\"Opening local StreamStrike log files...\"",
+                    "count": 1
+                },
+                {
+                    "before": "LogUploadDialog.Labels.Description.AppLog=\"Your log file has been uploaded. You can now share the URL for debugging or support purposes.\"",
+                    "after": "LogUploadDialog.Labels.Description.AppLog=\"StreamStrike stores log files locally in your isolated profile folder.\"",
+                    "count": 1
+                },
+                {
+                    "before": "LogUploadDialog.Labels.Description.CrashLog=\"Your crash report has been uploaded. You can now share the URL for debugging purposes.\"",
+                    "after": "LogUploadDialog.Labels.Description.CrashLog=\"StreamStrike stores crash reports locally in your isolated profile folder.\"",
+                    "count": 1
+                },
+                {
+                    "before": "LogUploadDialog.Buttons.ConfirmUpload=\"Upload\"",
+                    "after": "LogUploadDialog.Buttons.ConfirmUpload=\"Local Only\"",
+                    "count": 1
+                },
+                {
+                    "before": "LogUploadDialog.Buttons.CopyURL=\"Copy Log URL\"",
+                    "after": "LogUploadDialog.Buttons.CopyURL=\"Copy Path\"",
+                    "count": 1
+                },
+                {
+                    "before": "LogUploadDialog.Buttons.AnalyzeURL=\"Analyze Log File\"",
+                    "after": "LogUploadDialog.Buttons.AnalyzeURL=\"Report Issue on GitHub\"",
+                    "count": 1
+                },
+                {
+                    "before": "Remux.SourceFile=\"OBS Recording\"",
+                    "after": "Remux.SourceFile=\"StreamStrike Recording\"",
+                    "count": 1
+                },
+                {
+                    "before": "MissingFiles.HelpText=\"Some files are missing since you last used OBS.\"",
+                    "after": "MissingFiles.HelpText=\"Some files are missing since you last used StreamStrike.\"",
+                    "count": 1
+                },
+                {
+                    "before": "MissingFiles.AutoSearchText=\"OBS has found additional matches for missing files in that directory. Would you like to add them?\"",
+                    "after": "MissingFiles.AutoSearchText=\"StreamStrike found additional matches for missing files in that directory. Would you like to add them?\"",
+                    "count": 1
+                },
+                {
+                    "before": "MacPermissions.Description=\"OBS Studio requires your permission to be able to provide certain features. It is recommended to enable these permissions, but they are not required to use the app. You can always enable them later.\"",
+                    "after": "MacPermissions.Description=\"StreamStrike requires your permission to provide certain capture features. You can enable or adjust these permissions at any time.\"",
+                    "count": 1
+                },
+                {
+                    "before": "MacPermissions.Description.OpenDialog=\"You can re-open this dialog via the OBS Studio menu.\"",
+                    "after": "MacPermissions.Description.OpenDialog=\"You can re-open this dialog via the StreamStrike menu.\"",
+                    "count": 1
+                },
+                {
+                    "before": "MacPermissions.Item.ScreenRecording.Details=\"OBS requires this permission to be able to capture your screen.\"",
+                    "after": "MacPermissions.Item.ScreenRecording.Details=\"StreamStrike requires this permission to capture your screen.\"",
+                    "count": 1
+                },
+                {
+                    "before": "MacPermissions.Item.Microphone.Details=\"OBS requires this permission if you want to capture your microphone or an external audio device.\"",
+                    "after": "MacPermissions.Item.Microphone.Details=\"StreamStrike requires this permission to capture your microphone or external audio device.\"",
+                    "count": 1
+                },
+                {
+                    "before": "MacPermissions.Item.InputMonitoring.Details=\"This permission is required for hotkeys to work while OBS is in the background.\"",
+                    "after": "MacPermissions.Item.InputMonitoring.Details=\"This permission is required for hotkeys to work while StreamStrike is in the background.\"",
+                    "count": 1
+                },
+                {
+                    "before": "MacPermissions.Item.Accessibility.Details=\"On older installations, OBS may be listed in \\\"Accessibility\\\" instead of \\\"Input Monitoring\\\".\"",
+                    "after": "MacPermissions.Item.Accessibility.Details=\"On older installations, StreamStrike may be listed in \\\"Accessibility\\\" instead of \\\"Input Monitoring\\\".\"",
+                    "count": 1
+                },
+                {
+                    "before": "Basic.Settings.General.HideOBSWindowsFromCapture=\"Hide OBS windows from screen capture\"",
+                    "after": "Basic.Settings.General.HideOBSWindowsFromCapture=\"Hide StreamStrike windows from screen capture\"",
+                    "count": 1
+                },
+                {
+                    "before": "AddUrl.Text=\"You have dragged a URL into OBS. This will automatically add the link as a source. Continue?\"",
+                    "after": "AddUrl.Text=\"You dragged a URL into StreamStrike. This will automatically add the link as a source. Continue?\"",
+                    "count": 1
+                },
+                {
+                    "before": "Importer.AutomaticCollectionText=\"OBS can automatically find importable scene collections from supported third-party programs. Would you like OBS to automatically find collections for you?\\n\\nYou can change this later in Settings > General > Importers.\"",
+                    "after": "Importer.AutomaticCollectionText=\"StreamStrike can automatically find importable scene collections from supported third-party programs. Would you like StreamStrike to automatically find collections for you?\\n\\nYou can change this later in Settings > General > Importers.\"",
+                    "count": 1
+                },
+                {
+                    "before": "LoadProfileNeedsRestart=\"Profile contains settings that require restarting OBS:\\n%1\\n\\nDo you want to restart OBS for these settings to take effect?\"",
+                    "after": "LoadProfileNeedsRestart=\"Profile contains settings that require restarting StreamStrike:\\n%1\\n\\nDo you want to restart StreamStrike for these settings to take effect?\"",
+                    "count": 1
                 }
             ]
         },
@@ -575,6 +781,11 @@
             "sha256": "28868b953d6e8e81d74c64aa89bee1b2ead1b3ed85d0f5b17b0317d083ab3336"
         },
         {
+            "source": "foundation/branding/StreamStrikeWinTheme.hpp",
+            "path": "frontend/utility/StreamStrikeWinTheme.hpp",
+            "sha256": "d3fcc5746d92cb9ebaa98750b7336e537efa85262ff0b41d619b0ff91c7f4de9"
+        },
+        {
             "source": "foundation/rust-fader/iec.rs",
             "path": "libobs/streamstrike-fader/iec.rs",
             "sha256": "ee44a45336eccc9089f9d53a839e2293bb2b14bc1bd68b571dd127515f521258"
@@ -590,19 +801,14 @@
             "sha256": "e3f67bae9b79babef656e0edefa34e2ab12138308e84ef8470d0016f039454be"
         },
         {
-            "source": "foundation/rust-fader/oracle.c",
-            "path": "libobs/streamstrike-fader/oracle.c",
-            "sha256": "52603a484d200798ab223049327e4dfca656e44523880cedf55516c2abbd08eb"
-        },
-        {
             "source": "foundation/branding/themes/PWDS_Dark_Studio.ovt",
             "path": "frontend/data/themes/PWDS_Dark_Studio.ovt",
-            "sha256": "545564c8816b30e7212c190233c01d0fb6b158db8d1bc1721555c4cee8eac1b9"
+            "sha256": "25858d4fa01c70c7a97d322aacad0ce925a2280289779ba725bc08239d073394"
         },
         {
             "source": "foundation/branding/themes/PWDS_Light_Studio.ovt",
             "path": "frontend/data/themes/PWDS_Light_Studio.ovt",
-            "sha256": "3bf622b5f6f199a569f857903bdcce4ed4c57d2eb271563f51adb7311ad5cde9"
+            "sha256": "376c26b44f01aa4e1d068cb837a090ec6eadb3e809302fac825bf40b79e05e35"
         }
     ]
 }

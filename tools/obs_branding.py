@@ -399,6 +399,7 @@ def _build_windows(source, overlay, receipt):
         'cmake', '--preset', 'windows-x64',
         '-DOBS_BUILD_NUMBER=0',
         '-DENABLE_UPDATER=OFF',
+        '-DENABLE_WHATSNEW=OFF',
         '-DCMAKE_INSTALL_PREFIX:PATH=' + str(prefix),
         '-DCEF_ROOT_DIR:PATH=' + cef,
         '-DOBS_VERSION_OVERRIDE=' + version + '-streamstrike',
@@ -459,6 +460,7 @@ def build():
     prefix = build_dir / 'install/RelWithDebInfo'
     subprocess.run(['cmake', '--preset', 'ubuntu', '-DCMAKE_BUILD_TYPE=RelWithDebInfo',
                     '-DENABLE_BROWSER=ON', '-DENABLE_RELOCATABLE=ON',
+                    '-DENABLE_UPDATER=OFF', '-DENABLE_WHATSNEW=OFF',
                     '-DOBS_BUILD_NUMBER=0', # deterministic developer build; no source-tree cache write
                     '-DCMAKE_INSTALL_PREFIX:PATH=' + str(prefix), '-DCEF_ROOT_DIR:PATH=' + cef[1],
                     '-DOBS_VERSION_OVERRIDE=' + version + '-streamstrike'], cwd=COPY, check=True)

@@ -103,16 +103,18 @@
     --rec_idle_border: #E11D48;
 
     --studio_active_bg: #B45309;
-    --studio_active_hover: #C25E0A;
+    --studio_active_hover: #9A3412;
+    --studio_active_down: #7C2D12;
     --studio_active_border: #FDE68A;
 
     --aux_active_bg: #047857;
-    --aux_active_hover: #059669;
+    --aux_active_hover: #065F46;
+    --aux_active_down: #064E3B;
     --aux_active_border: #6EE7B7;
 
     --utility_btn_bg: #171C2B;
     --utility_btn_hover: #252D43;
-    --utility_btn_border: #4B567A;
+    --utility_btn_border: #6776A3;
 
     /* Typography & contrast-verified text tokens */
     --text: #F4F6FB;
@@ -140,7 +142,7 @@
     --input_bg: #22283B;
     --input_bg_hover: #283047;
     --input_bg_focus: #191E2E;
-    --input_border: #5E6B94;
+    --input_border: #6776A3;
     --input_border_hover: #8896C4;
     --input_border_focus: #C4B5FD;
 
@@ -149,7 +151,7 @@
     --button_bg_down: #171C2A;
     --button_bg_disabled: #181C29;
 
-    --button_border: #4F5B82;
+    --button_border: #6776A3;
     --button_border_hover: #8896C4;
     --button_border_focus: #C4B5FD;
 
@@ -161,7 +163,7 @@
     --tab_bg_down: #6D28D9;
     --tab_bg_disabled: #141824;
 
-    --tab_border: #38415E;
+    --tab_border: #6776A3;
     --tab_border_hover: #8896C4;
     --tab_border_focus: #C4B5FD;
     --tab_border_selected: #A78BFA;
@@ -280,7 +282,8 @@ QMenu::item {
     border: 1px solid transparent;
 }
 
-QMenu::item:selected {
+QMenu::item:selected,
+QMenu::item:selected:hover {
     background-color: var(--primary);
     border-color: var(--purple2);
     color: var(--text_light);
@@ -337,11 +340,30 @@ OBSQTDisplay {
 }
 
 #previewXContainer {
-    background-color: var(--bg_base);
-    border: 1px solid var(--border_subtle);
-    border-radius: 4px;
-    padding: 2px 4px;
+    background: transparent;
+    border: none;
+    padding: 2px 0px;
     margin-top: 4px;
+}
+
+/* Remove inherited bordered box on inactive preview scrollbars */
+#previewXScrollBar,
+#previewYScrollBar {
+    background: transparent;
+    border: none;
+    border-radius: 0px;
+}
+
+#previewXScrollBar::add-line,
+#previewXScrollBar::sub-line,
+#previewYScrollBar::add-line,
+#previewYScrollBar::sub-line,
+#previewXScrollBar::add-page,
+#previewXScrollBar::sub-page,
+#previewYScrollBar::add-page,
+#previewYScrollBar::sub-page {
+    background: transparent;
+    border: none;
 }
 
 #previewScalePercent,
@@ -360,7 +382,7 @@ OBSQTDisplay {
 #previewScalingMode {
     background-color: var(--input_bg);
     color: var(--text);
-    border: 1px solid var(--border_subtle);
+    border: 1px solid var(--input_border);
     padding: 2px 10px;
 }
 
@@ -385,7 +407,7 @@ OBSQTDisplay {
     max-height: 28px;
     padding: 2px 6px;
     margin: 0px 2px;
-    border: 1px solid var(--border_subtle);
+    border: 1px solid var(--input_border);
     border-radius: 4px;
 }
 
@@ -582,7 +604,7 @@ OBSDock QToolBar QToolButton:disabled {
 #modeSwitch {
     background-color: #1D2438;
     color: var(--text);
-    border: 1px solid #52608A;
+    border: 1px solid var(--button_border);
 }
 
 #modeSwitch:hover {
@@ -657,12 +679,21 @@ OBSDock QToolBar QToolButton:disabled {
     color: var(--text_light);
 }
 
+#modeSwitch:pressed.state-active,
+#pauseRecordButton:pressed.state-active {
+    background-color: var(--studio_active_down);
+    border: 1px solid var(--studio_active_border);
+    color: var(--text_light);
+}
+
 #modeSwitch:focus.state-active,
 #pauseRecordButton:focus.state-active {
     border: 2px solid #FFFFFF;
 }
 
-/* Virtual Cam & Replay Buffer Active — Broadcast Emerald */
+/* Virtual Cam & Replay Buffer Active — Broadcast Emerald (overrides Yami !pressed.state-active) */
+#replayBufferButton:!pressed.state-active,
+#virtualCamButton:!pressed.state-active,
 #replayBufferButton:!hover:!pressed.state-active,
 #virtualCamButton:!hover:!pressed.state-active {
     background-color: var(--aux_active_bg);
@@ -675,6 +706,18 @@ OBSDock QToolBar QToolButton:disabled {
     background-color: var(--aux_active_hover);
     border: 1px solid #FFFFFF;
     color: var(--text_light);
+}
+
+#replayBufferButton:pressed.state-active,
+#virtualCamButton:pressed.state-active {
+    background-color: var(--aux_active_down);
+    border: 1px solid var(--aux_active_border);
+    color: var(--text_light);
+}
+
+#replayBufferButton:focus.state-active,
+#virtualCamButton:focus.state-active {
+    border: 2px solid #FFFFFF;
 }
 
 /* ========================================================================= *
@@ -770,9 +813,20 @@ QDoubleSpinBox:focus {
 
 QComboBox QAbstractItemView {
     background-color: #181D2C;
-    border: 1px solid #525E86;
+    border: 1px solid #6776A3;
     border-radius: 5px;
     padding: 4px;
+}
+
+QComboBox QAbstractItemView::item:hover {
+    background-color: var(--list_item_bg_hover);
+    color: var(--text_light);
+}
+
+QComboBox QAbstractItemView::item:selected,
+QComboBox QAbstractItemView::item:selected:hover {
+    background-color: var(--primary);
+    color: var(--text_light);
 }
 
 QListWidget,
@@ -793,6 +847,13 @@ QListWidget::item:selected,
 QListView::item:selected {
     background-color: var(--primary);
     border: 1px solid var(--purple2);
+    color: var(--text_light);
+}
+
+QListWidget::item:selected:hover,
+QListView::item:selected:hover {
+    background-color: var(--primary_light);
+    border: 1px solid var(--purple1);
     color: var(--text_light);
 }
 
@@ -823,6 +884,12 @@ QTabBar::tab:focus {
 QCheckBox:focus,
 QRadioButton:focus {
     color: var(--text_light);
+}
+
+QCheckBox:focus::indicator,
+QRadioButton:focus::indicator {
+    border: 2px solid var(--focus_ring);
+    border-radius: 3px;
 }
 
 /* ========================================================================= *

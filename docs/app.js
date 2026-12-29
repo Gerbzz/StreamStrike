@@ -110,7 +110,7 @@ window.STRIKE_SITE_DATA = {
       summary: 'Approved v2 StreamStrike mark across window chrome, Windows PE resources, and three tray states.',
       headline: 'Clear visual status in the taskbar and system tray.',
       about: 'Wires the 1024×1024 master mark and 7-size StreamStrike.ico into StreamStrike.exe, obs64.exe, and Qt window/tray icons. Distinct Idle, Active (red badge), and Paused (amber knocked-out pause bars) tray states stay legible even on monochrome tray templates.',
-      specs: { Header: 'StreamStrikeBranding.hpp', States: 'Idle, Active, Paused', DesktopID: 'com.pwds.StreamStrike', WindowTitle: 'StreamStrike 33.0.3' },
+      specs: { Header: 'StreamStrikeBranding.hpp', States: 'Idle, Active, Paused', DesktopID: 'com.pwds.StreamStrike', WindowTitle: 'StreamStrike 33.0.7' },
       features: [
         { title: 'High-contrast state cues', text: 'Paused state knocks out two pause bars rather than relying on color alone.' },
       ],
@@ -164,17 +164,17 @@ window.STRIKE_SITE_DATA = {
     },
     {
       id: 'streamstrike-cli',
-      name: 'Compatibility CLI',
+      name: 'Project & Bridge CLI',
       category: 'Bounded Rust Modules',
       color: '#F59E0B',
       preview: 'assets/streamstrike-scenes-docks.png',
-      meta: 'src/main.rs · Legacy .streamstrike JSON',
-      summary: 'Standalone utility to create, inspect, and update .streamstrike scene and source JSON files.',
-      headline: 'Preserves legacy .streamstrike project files without touching devices.',
-      about: 'Bundled as streamstrike-cli.exe in Windows portable releases, supporting new, show, add-scene, select-scene, add-source, and set-audio commands while strictly validating schemas and never opening capture or audio devices.',
-      specs: { Binary: 'streamstrike-cli.exe', Sources: 'display, window, mic, desktop', Limit: '1 MiB strict JSON cap', Mode: 'Offline project utility' },
+      meta: 'src/main.rs & src/obs_bridge.rs · .streamstrike ↔ OBS',
+      summary: 'Creates, validates, edits, and bridges .streamstrike JSON files directly into OBS 33.0.3 scene collections.',
+      headline: 'Converts .streamstrike projects into live OBS scene collections safely.',
+      about: 'Bundled as streamstrike-cli.exe in Windows portable releases, supporting new, show, add-scene, select-scene, add-source, set-audio, export-obs, and install-obs commands. Powers StreamStrike.exe .streamstrike file-association imports without mutating originals or probing live hardware.',
+      specs: { Binary: 'streamstrike-cli.exe', Commands: 'CRUD + export-obs / install-obs', Limit: '1 MiB strict JSON cap', Mode: 'Offline bridge & project CLI' },
       features: [
-        { title: 'Zero device side effects', text: 'Stores selectors and audio settings cleanly without probing live hardware.' },
+        { title: 'Real OBS 33.0.3 bridge', text: 'export-obs and install-obs emit native OBS scene-collection JSON with IEC dB/mute audio translation.' },
       ],
     },
     {

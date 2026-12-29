@@ -1,5 +1,6 @@
 """WCAG 2.1 AA contrast, keyboard focus ring, and brand-integrity contract tests
-for StreamStrike's committed PWDS Dark Studio & PWDS Light Studio themes and overlay.json.
+for StreamStrike's committed PWDS Dark Studio & PWDS Light Studio themes,
+overlay.json, launcher config precedence, and Craft Floor compliance.
 """
 import hashlib
 import json
@@ -12,6 +13,9 @@ DARK_OVT = ROOT / "foundation/branding/themes/PWDS_Dark_Studio.ovt"
 LIGHT_OVT = ROOT / "foundation/branding/themes/PWDS_Light_Studio.ovt"
 DEFAULT_OVT = ROOT / "foundation/branding/themes/Yami_Default.ovt"
 OVERLAY_JSON = ROOT / "foundation/branding/overlay.json"
+LAUNCHER_CPP = ROOT / "foundation/branding/win-launcher/StreamStrikeLauncher.cpp"
+DOCS_HTML = ROOT / "docs/index.html"
+DOCS_JS = ROOT / "docs/app.js"
 
 
 def parse_theme_vars(text: str) -> dict[str, str]:
@@ -55,7 +59,7 @@ def contrast_ratio(hex_a: str, hex_b: str) -> float:
 
 
 class ThemeAndBrandingContracts(unittest.TestCase):
-    def test_committed_pwds_themes_exist_and_have_valid_metadata(self):
+    def test_committed_pwds_themes_exist_and_have_valid_metadata_and_states(self):
         dark_text = DARK_OVT.read_text(encoding="utf-8")
         light_text = LIGHT_OVT.read_text(encoding="utf-8")
         default_text = DEFAULT_OVT.read_text(encoding="utf-8")
@@ -70,69 +74,151 @@ class ThemeAndBrandingContracts(unittest.TestCase):
 
         self.assertIn("extends: 'com.pwds.StreamStrike.DarkStudio';", default_text)
 
-        # Ensure zero broken accessibility placeholders or tiny 6pt meter fonts
+        required_selectors = [
+            "#streamButton:focus",
+            "#recordButton:focus",
+            "#modeSwitch:focus",
+            "#settingsButton:focus",
+            "#streamButton:focus.state-active",
+            "#recordButton:focus.state-active",
+            "#modeSwitch:focus.state-active",
+            "#replayBufferButton:focus.state-active",
+            "#virtualCamButton:focus.state-active",
+            "#replayBufferButton:!pressed.state-active",
+            "#virtualCamButton:!pressed.state-active",
+            "#modeSwitch:hover:!pressed.state-active",
+            "#replayBufferButton:hover:!pressed.state-active",
+            "#virtualCamButton:hover:!pressed.state-active",
+            "QPushButton:checked",
+            "QListWidget::item:selected:hover",
+            "QListView::item:selected:hover",
+            "QMenu::item:selected:hover",
+            "QComboBox QAbstractItemView::item:selected",
+            "QComboBox QAbstractItemView::item:hover",
+            "QCheckBox:focus::indicator",
+            "QRadioButton:focus::indicator",
+            "#previewXScrollBar",
+            "border: none;",
+        ]
+
         for name, txt in [("Dark", dark_text), ("Light", light_text)]:
             self.assertNotIn("TODO: Better Accessibility", txt, name)
             self.assertNotIn('--border_highlight: "transparent"', txt, name)
             self.assertNotIn("font-size: 6pt", txt, name)
             self.assertIn("Segoe UI Variable Text", txt, name)
             self.assertIn("Cascadia Mono", txt, name)
-            self.assertIn("#streamButton", txt, name)
-            self.assertIn("#recordButton", txt, name)
-            self.assertIn("#transitionAdd", txt, name)
-            self.assertIn("QPushButton:focus", txt, name)
+            for sel in required_selectors:
+                self.assertIn(sel, txt, f"{name} Studio missing required selector/rule: {sel}")
 
-    def test_dark_studio_wcag_aa_contrast(self):
+        # Light Studio must override inherited Yami_Light dark-purple-on-dark-purple hidden-mixer pills
+        for sel in (
+            ".toggle-hidden:checked",
+            "VolumeControl.volume-hidden .mixer-category",
+            "VolumeControl.volume-unassigned .mixer-category",
+            "VolumeControl.volume-inactive .mixer-category",
+        ):
+            self.assertIn(sel, light_text, f"Light Studio missing mixer pill override: {sel}")
+
+    def test_dark_studio_wcag_aa_contrast_all_states_and_borders(self):
         v = parse_theme_vars(DARK_OVT.read_text(encoding="utf-8"))
         c = lambda k: resolve_hex(v, v[k])
         pairs = [
+            # Text & semantic foregrounds (>= 4.5:1)
             ("text vs bg_base", c("text"), c("bg_base"), 4.5),
             ("text vs button_bg", c("text"), c("button_bg"), 4.5),
+            ("text vs button_bg_hover", c("text"), c("button_bg_hover"), 4.5),
             ("text_muted vs bg_base", c("text_muted"), c("bg_base"), 4.5),
             ("text_muted vs button_bg", c("text_muted"), c("button_bg"), 4.5),
             ("text_muted vs button_bg_hover", c("text_muted"), c("button_bg_hover"), 4.5),
             ("text_disabled vs bg_base", c("text_disabled"), c("bg_base"), 4.5),
-            ("white vs primary", "#FFFFFF", c("primary"), 4.5),
-            ("white vs primary_light", "#FFFFFF", c("primary_light"), 4.5),
             ("link vs bg_window", c("palette_link"), c("bg_window"), 4.5),
             ("danger text vs bg_base", c("red2"), c("bg_base"), 4.5),
             ("success text vs bg_base", c("green2"), c("bg_base"), 4.5),
             ("warning text vs bg_base", c("yellow2"), c("bg_base"), 4.5),
+            # Primary, checked, selected, hover, active broadcast buttons (>= 4.5:1)
+            ("white vs primary", "#FFFFFF", c("primary"), 4.5),
+            ("white vs primary_light (selected:hover)", "#FFFFFF", c("primary_light"), 4.5),
+            ("white vs primary_dark (pressed)", "#FFFFFF", c("primary_dark"), 4.5),
             ("white vs tally_live_bg", "#FFFFFF", c("tally_live_bg"), 4.5),
+            ("white vs tally_live_hover", "#FFFFFF", c("tally_live_hover"), 4.5),
+            ("white vs tally_live_down", "#FFFFFF", c("tally_live_down"), 4.5),
             ("white vs studio_active_bg", "#FFFFFF", c("studio_active_bg"), 4.5),
+            ("white vs studio_active_hover", "#FFFFFF", c("studio_active_hover"), 4.5),
+            ("white vs studio_active_down", "#FFFFFF", c("studio_active_down"), 4.5),
             ("white vs aux_active_bg", "#FFFFFF", c("aux_active_bg"), 4.5),
+            ("white vs aux_active_hover", "#FFFFFF", c("aux_active_hover"), 4.5),
+            ("white vs aux_active_down", "#FFFFFF", c("aux_active_down"), 4.5),
+            ("text vs rec_idle_bg", c("text"), c("rec_idle_bg"), 4.5),
+            ("text_light vs rec_idle_hover", c("text_light"), c("rec_idle_hover"), 4.5),
+            # Focus rings & WCAG 1.4.11 interactive non-text borders (>= 3.0:1)
             ("focus_ring vs bg_base", c("focus_ring"), c("bg_base"), 7.0),
             ("focus_ring vs button_bg", c("focus_ring"), c("button_bg"), 7.0),
             ("input_border vs bg_base", c("input_border"), c("bg_base"), 3.0),
+            ("input_border vs input_bg", c("input_border"), c("input_bg"), 3.0),
+            ("button_border vs bg_base", c("button_border"), c("bg_base"), 3.0),
+            ("button_border vs button_bg", c("button_border"), c("button_bg"), 3.0),
+            ("utility_btn_border vs bg_base", c("utility_btn_border"), c("bg_base"), 3.0),
+            ("utility_btn_border vs utility_btn_bg", c("utility_btn_border"), c("utility_btn_bg"), 3.0),
+            ("tab_border vs bg_base", c("tab_border"), c("bg_base"), 3.0),
+            ("tab_border vs tab_bg", c("tab_border"), c("tab_bg"), 3.0),
         ]
         for label, fg, bg, minimum in pairs:
             ratio = contrast_ratio(fg, bg)
             self.assertGreaterEqual(ratio, minimum, f"Dark WCAG fail: {label} ({fg} on {bg}) = {ratio:.2f}:1")
 
-    def test_light_studio_wcag_aa_contrast(self):
+    def test_light_studio_wcag_aa_contrast_all_states_and_borders(self):
         v = parse_theme_vars(LIGHT_OVT.read_text(encoding="utf-8"))
         c = lambda k: resolve_hex(v, v[k])
         pairs = [
+            # Text & semantic foregrounds (>= 4.5:1)
             ("text vs bg_base", c("text"), c("bg_base"), 4.5),
             ("text vs button_bg", c("text"), c("button_bg"), 4.5),
+            ("text vs button_bg_hover", c("text"), c("button_bg_hover"), 4.5),
+            ("text vs list_item_bg_hover", c("text"), c("list_item_bg_hover"), 4.5),
+            ("text vs rec_idle_bg", c("text"), c("rec_idle_bg"), 4.5),
+            ("text vs rec_idle_hover", c("text"), c("rec_idle_hover"), 4.5),
+            ("text vs utility_btn_bg", c("text"), c("utility_btn_bg"), 4.5),
             ("text_muted vs bg_base", c("text_muted"), c("bg_base"), 4.5),
             ("text_muted vs dock_header_bg", c("text_muted"), c("dock_header_bg"), 4.5),
             ("text_disabled vs button_bg_disabled", c("text_disabled"), c("button_bg_disabled"), 4.5),
-            ("white vs primary", "#FFFFFF", c("primary"), 4.5),
             ("link vs bg_window", c("palette_link"), c("bg_window"), 4.5),
             ("danger text vs bg_base", c("red2"), c("bg_base"), 4.5),
             ("success text vs bg_base", c("green2"), c("bg_base"), 4.5),
             ("warning text vs bg_base", c("yellow2"), c("bg_base"), 4.5),
-            ("white vs tally_live_bg", "#FFFFFF", c("tally_live_bg"), 4.5),
-            ("white vs studio_active_bg", "#FFFFFF", c("studio_active_bg"), 4.5),
+            # Primary, checked, selected, hover, active broadcast buttons (>= 4.5:1)
+            ("text_on_accent vs primary (checked/selected)", c("text_on_accent"), c("primary"), 4.5),
+            ("text_on_accent vs primary_light (selected:hover)", c("text_on_accent"), c("primary_light"), 4.5),
+            ("text_on_accent vs primary_dark (pressed)", c("text_on_accent"), c("primary_dark"), 4.5),
+            ("text_on_accent vs tally_live_bg", c("text_on_accent"), c("tally_live_bg"), 4.5),
+            ("text_on_accent vs tally_live_hover", c("text_on_accent"), c("tally_live_hover"), 4.5),
+            ("text_on_accent vs tally_live_down", c("text_on_accent"), c("tally_live_down"), 4.5),
+            ("text_on_accent vs studio_active_bg", c("text_on_accent"), c("studio_active_bg"), 4.5),
+            ("text_on_accent vs studio_active_hover", c("text_on_accent"), c("studio_active_hover"), 4.5),
+            ("text_on_accent vs studio_active_down", c("text_on_accent"), c("studio_active_down"), 4.5),
+            ("text_on_accent vs aux_active_bg", c("text_on_accent"), c("aux_active_bg"), 4.5),
+            ("text_on_accent vs aux_active_hover", c("text_on_accent"), c("aux_active_hover"), 4.5),
+            ("text_on_accent vs aux_active_down", c("text_on_accent"), c("aux_active_down"), 4.5),
+            # Hidden / unassigned / inactive Audio Mixer pills
+            ("hidden mixer ink vs lavender pill", "#3B1675", "#EDE9FE", 4.5),
+            ("unassigned mixer ink vs amber pill", "#78350F", "#FEF3C7", 4.5),
+            ("inactive mixer ink vs slate pill", "#2E364F", "#DCE2F0", 4.5),
+            # Focus rings & WCAG 1.4.11 interactive non-text borders (>= 3.0:1)
             ("focus_ring vs bg_base", c("focus_ring"), c("bg_base"), 7.0),
+            ("dark focus ring on primary button vs bg_base", "#121624", c("bg_base"), 12.0),
+            ("border_subtle vs bg_window", c("border_subtle"), c("bg_window"), 3.0),
+            ("border_subtle vs bg_base", c("border_subtle"), c("bg_base"), 3.0),
             ("input_border vs bg_base", c("input_border"), c("bg_base"), 3.0),
+            ("input_border vs input_bg", c("input_border"), c("input_bg"), 3.0),
+            ("button_border vs bg_base", c("button_border"), c("bg_base"), 3.0),
+            ("button_border vs button_bg", c("button_border"), c("button_bg"), 3.0),
+            ("utility_btn_border vs utility_btn_bg", c("utility_btn_border"), c("utility_btn_bg"), 3.0),
+            ("tab_border vs tab_bg", c("tab_border"), c("tab_bg"), 3.0),
         ]
         for label, fg, bg, minimum in pairs:
             ratio = contrast_ratio(fg, bg)
             self.assertGreaterEqual(ratio, minimum, f"Light WCAG fail: {label} ({fg} on {bg}) = {ratio:.2f}:1")
 
-    def test_overlay_manifest_hashes_match_repo_assets_and_remove_obs_leaks(self):
+    def test_overlay_manifest_hashes_wiring_and_zero_contradictions(self):
         overlay = json.loads(OVERLAY_JSON.read_text(encoding="utf-8"))
         for item in overlay["additions"]:
             src = ROOT / item["source"]
@@ -142,9 +228,14 @@ class ThemeAndBrandingContracts(unittest.TestCase):
 
         paths = {item["path"]: item for item in overlay["replacements"]}
         for required in (
+            "frontend/OBSApp.cpp",
+            "frontend/OBSApp_Themes.cpp",
             "frontend/cmake/templates/ui-config.h.in",
             "frontend/dialogs/OBSAbout.cpp",
+            "frontend/dialogs/LogUploadDialog.cpp",
             "frontend/forms/OBSAbout.ui",
+            "frontend/utility/CrashHandler.cpp",
+            "frontend/widgets/OBSBasic.cpp",
             "frontend/widgets/OBSBasic_MainControls.cpp",
             "frontend/data/locale/en-US.ini",
             "frontend/data/themes/Yami.obt",
@@ -156,10 +247,41 @@ class ThemeAndBrandingContracts(unittest.TestCase):
         ui_cfg_after = " ".join(e["after"] for e in paths["frontend/cmake/templates/ui-config.h.in"]["edits"])
         self.assertIn("com.pwds.StreamStrike.DarkStudio", ui_cfg_after)
 
-        # Verify no new obsproject.com endpoints in MainControls or About replacements
-        for key in ("frontend/widgets/OBSBasic_MainControls.cpp", "frontend/dialogs/OBSAbout.cpp"):
+        # Verify zero obsproject.com endpoints in patched Help/About/Crash/LogUpload replacements
+        for key in (
+            "frontend/widgets/OBSBasic_MainControls.cpp",
+            "frontend/dialogs/OBSAbout.cpp",
+            "frontend/dialogs/LogUploadDialog.cpp",
+            "frontend/utility/CrashHandler.cpp",
+        ):
             after_blob = "\n".join(e["after"] for e in paths[key]["edits"])
             self.assertNotIn("https://obsproject.com", after_blob, f"Upstream URL leaked in {key}")
+
+        # Verify actionDiscord ("Report an Issue") is NOT hidden in OBSBasic.cpp
+        obs_basic_after = "\n".join(e["after"] for e in paths["frontend/widgets/OBSBasic.cpp"]["edits"])
+        self.assertNotIn("actionDiscord->setVisible(false)", obs_basic_after)
+
+        # Verify Windows 11 DWM dark titlebar helper is wired into OBSApp & OBSApp_Themes
+        obs_app_after = "\n".join(e["after"] for e in paths["frontend/OBSApp.cpp"]["edits"])
+        obs_themes_after = "\n".join(e["after"] for e in paths["frontend/OBSApp_Themes.cpp"]["edits"])
+        self.assertIn("StreamStrikeWinTheme::applyToWidget", obs_app_after)
+        self.assertIn("StreamStrikeWinTheme::applyToAllTopLevel", obs_themes_after)
+        self.assertIn("handleUncleanShutdown(false)", obs_app_after)
+
+    def test_launcher_config_precedence_and_docs_craft_floor(self):
+        launcher_src = LAUNCHER_CPP.read_text(encoding="utf-8")
+        # STREAMSTRIKE_CONFIG_DIR must be checked BEFORE hasPortableMarker(rootDir)
+        idx_env = launcher_src.find('getEnvVar(L"STREAMSTRIKE_CONFIG_DIR")')
+        idx_marker = launcher_src.find("if (hasPortableMarker(rootDir))")
+        self.assertGreater(idx_env, 0)
+        self.assertGreater(idx_marker, idx_env, "Launcher must check STREAMSTRIKE_CONFIG_DIR before portable_mode.txt")
+
+        # Craft Floor: zero banned kicker in docs/index.html; CLI card documents export-obs & install-obs
+        html = DOCS_HTML.read_text(encoding="utf-8")
+        self.assertNotIn("nv-about-kicker", html)
+        js = DOCS_JS.read_text(encoding="utf-8")
+        self.assertIn("export-obs", js)
+        self.assertIn("install-obs", js)
 
 
 if __name__ == "__main__":

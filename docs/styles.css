@@ -370,13 +370,13 @@ video {
 .nv-drawer-head,
 .nv-about-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 18px;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
-.nv-drawer-heading,
-.nv-about-kicker {
+.nv-drawer-heading {
   font-size: 12px;
   font-weight: 500;
   color: var(--nv-accent-hi);
@@ -530,7 +530,7 @@ video {
 }
 
 .nv-about-title {
-  margin: 0 0 10px;
+  margin: 0;
   font-family: var(--nv-sans);
   font-size: 28px;
   font-weight: 400;

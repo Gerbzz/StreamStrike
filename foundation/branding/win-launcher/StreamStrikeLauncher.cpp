@@ -142,11 +142,13 @@ bool hasPortableMarker(const std::wstring &rootDir)
 
 std::wstring resolveConfigRoot(const std::wstring &rootDir, bool portableFlag)
 {
-	if (portableFlag || hasPortableMarker(rootDir))
+	if (portableFlag)
 		return rootDir + L"\\config";
 	const std::wstring explicitOverride = getEnvVar(L"STREAMSTRIKE_CONFIG_DIR");
 	if (!explicitOverride.empty())
 		return explicitOverride;
+	if (hasPortableMarker(rootDir))
+		return rootDir + L"\\config";
 	const std::wstring appdata = getEnvVar(L"APPDATA");
 	if (!appdata.empty())
 		return appdata + L"\\StreamStrike";
