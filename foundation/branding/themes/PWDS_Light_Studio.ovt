@@ -52,6 +52,8 @@
     --yellow5: #78350F;
     --yellow6: #FEF3C7;
 
+    --teal3: #0369A1;
+
     /* Daylight studio neutral ramp */
     --grey1: #434E6B;
     --grey2: #687494;
@@ -672,25 +674,100 @@ QComboBox QAbstractItemView::item:hover {
 }
 
 QComboBox QAbstractItemView::item:selected,
-QComboBox QAbstractItemView::item:selected:hover {
+QComboBox QAbstractItemView::item:selected:hover,
+idian--Row QComboBox QAbstractItemView.hover::item,
+idian--Row QComboBox QAbstractItemView::item:selected,
+idian--Row QComboBox QAbstractItemView::item:selected:hover {
+    background-color: var(--primary);
+    color: var(--text_on_accent);
+}
+
+.bg-primary {
+    background-color: var(--primary);
+    color: var(--text_on_accent);
+}
+
+.bg-secondary {
+    background-color: var(--teal3);
+    color: var(--text_on_accent);
+}
+
+.button-primary {
+    background-color: var(--primary);
+    border: 1px solid var(--primary_dark);
+    color: var(--text_on_accent);
+}
+
+.button-primary:hover {
+    background-color: var(--primary_light);
+    border: 1px solid var(--primary_dark);
+    color: var(--text_on_accent);
+}
+
+.button-primary:pressed {
+    background-color: var(--primary_dark);
+    border: 1px solid var(--primary_darker);
+    color: var(--text_on_accent);
+}
+
+.button-primary:focus {
+    background-color: var(--primary);
+    border: 2px solid #121624;
+    color: var(--text_on_accent);
+}
+
+QMenu > QWidget:selected {
     background-color: var(--primary);
     color: var(--text_on_accent);
 }
 
 QListWidget::item:selected,
-QListView::item:selected {
+QListView::item:selected,
+.list-grid SceneTree::item:selected,
+.list-grid SceneTree::item:checked,
+#ytEventList .row-selected {
     background-color: var(--primary);
     color: var(--text_on_accent);
 }
 
 QListWidget::item:selected:hover,
-QListView::item:selected:hover {
+QListView::item:selected:hover,
+.list-grid SceneTree::item:selected:hover,
+.list-grid SceneTree::item:checked:hover,
+#ytEventList .row-selected:hover {
     background-color: var(--primary_light);
+    color: var(--text_on_accent);
+}
+
+SourceSelectButton:checked,
+SourceSelectButton QPushButton:checked,
+SourceSelectButton:checked QLabel {
+    background-color: var(--primary);
+    border-color: var(--primary_dark);
+    color: var(--text_on_accent);
+}
+
+SourceSelectButton:checked:hover,
+SourceSelectButton QPushButton:checked:hover {
+    background-color: var(--primary_light);
+    border-color: var(--primary_dark);
+    color: var(--text_on_accent);
+}
+
+SourceSelectButton:checked:focus,
+SourceSelectButton QPushButton:checked:focus {
+    background-color: var(--primary);
+    border: 2px solid #121624;
     color: var(--text_on_accent);
 }
 
 QTabBar::tab:selected {
     background-color: var(--primary);
+    color: var(--text_on_accent);
+}
+
+QTabBar::tab:pressed {
+    background-color: var(--primary_dark);
     color: var(--text_on_accent);
 }
 
@@ -700,7 +777,24 @@ QTabBar::tab:selected {
 
 .btn-monitor.checked {
     background-color: var(--aux_active_bg);
+    border: 1px solid var(--aux_active_border);
     color: var(--text_on_accent);
+    qproperty-icon: url(theme:Dark/headphones.svg);
+}
+
+.btn-monitor.checked:hover {
+    background-color: var(--aux_active_hover);
+    border: 1px solid var(--aux_active_border);
+    color: var(--text_on_accent);
+    qproperty-icon: url(theme:Dark/headphones.svg);
+}
+
+.btn-monitor.checked:focus,
+.btn-monitor:checked:focus {
+    background-color: var(--aux_active_bg);
+    border: 2px solid #121624;
+    color: var(--text_on_accent);
+    qproperty-icon: url(theme:Dark/headphones.svg);
 }
 
 .toggle-hidden:checked {

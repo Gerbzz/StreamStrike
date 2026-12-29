@@ -56,7 +56,7 @@
 
     --teal1: #7DD3FC;
     --teal2: #38BDF8;
-    --teal3: #0284C7;
+    --teal3: #0369A1;
     --teal4: #0369A1;
     --teal5: #075985;
     --teal6: #0C2B42;
@@ -946,9 +946,37 @@ VolumeName:focus {
     border: 1px solid var(--red3);
 }
 
+.btn-mute.checked:hover {
+    color: var(--red1);
+    background-color: #4A1A28;
+    border: 1px solid var(--red1);
+}
+
+.btn-mute.checked:focus {
+    border: 2px solid var(--focus_ring);
+}
+
 .btn-monitor.checked {
     background-color: var(--aux_active_bg);
     border: 1px solid var(--aux_active_border);
+    color: var(--text_light);
+}
+
+.btn-monitor.checked:hover {
+    background-color: var(--aux_active_hover);
+    border: 1px solid #FFFFFF;
+    color: var(--text_light);
+}
+
+.btn-monitor.checked:focus,
+.btn-monitor:checked:focus {
+    background-color: var(--aux_active_bg);
+    border: 2px solid #FFFFFF;
+    color: var(--text_light);
+}
+
+.bg-secondary {
+    background-color: var(--teal3);
     color: var(--text_light);
 }
 

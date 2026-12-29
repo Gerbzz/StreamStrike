@@ -402,7 +402,7 @@
         {
             "path": "frontend/data/locale/en-US.ini",
             "input_sha256": "475995992fde014e6abb52293435c50892726c66d62e0c9857b62779dc8f7cb3",
-            "output_sha256": "50c928596d0c5acb97195d7f75166c651297a2f8bb76c9b054caebe800f2ad1d",
+            "output_sha256": "3f28ab1540f77d470a4dba394c766a3628930b3ed8fbe2a3d80ba0820fa86590",
             "edits": [
                 {
                     "before": "CrashHandling.Dialog.Title=\"OBS Studio Crash Detected\"",
@@ -668,6 +668,26 @@
                     "before": "LoadProfileNeedsRestart=\"Profile contains settings that require restarting OBS:\\n%1\\n\\nDo you want to restart OBS for these settings to take effect?\"",
                     "after": "LoadProfileNeedsRestart=\"Profile contains settings that require restarting StreamStrike:\\n%1\\n\\nDo you want to restart StreamStrike for these settings to take effect?\"",
                     "count": 1
+                },
+                {
+                    "before": "TwitchAuth.TwoFactorFail.Text=\"OBS was unable to connect to your Twitch account. Please make sure two-factor authentication is set up in your <a href='https://www.twitch.tv/settings/security'>Twitch security settings</a> as this is required to stream.\"",
+                    "after": "TwitchAuth.TwoFactorFail.Text=\"StreamStrike was unable to connect to your Twitch account. Please make sure two-factor authentication is set up in your <a href='https://www.twitch.tv/settings/security'>Twitch security settings</a> as this is required to stream.\"",
+                    "count": 1
+                },
+                {
+                    "before": "Remux.OBSRecording=\"OBS Recording\"",
+                    "after": "Remux.OBSRecording=\"StreamStrike Recording\"",
+                    "count": 1
+                },
+                {
+                    "before": "Remux.SelectRecording=\"Select OBS Recording...\"",
+                    "after": "Remux.SelectRecording=\"Select StreamStrike Recording...\"",
+                    "count": 1
+                },
+                {
+                    "before": "Remux.HelpText=\"Drop files in this window to remux, or select an empty \\\"OBS Recording\\\" cell to browse for a file.\"",
+                    "after": "Remux.HelpText=\"Drop files in this window to remux, or select an empty \\\"StreamStrike Recording\\\" cell to browse for a file.\"",
+                    "count": 1
                 }
             ]
         },
@@ -803,12 +823,12 @@
         {
             "source": "foundation/branding/themes/PWDS_Dark_Studio.ovt",
             "path": "frontend/data/themes/PWDS_Dark_Studio.ovt",
-            "sha256": "25858d4fa01c70c7a97d322aacad0ce925a2280289779ba725bc08239d073394"
+            "sha256": "8f43ef598b3ed244521e5e8093ef6d3402942af7c9a3df491981bdd56d34f3dd"
         },
         {
             "source": "foundation/branding/themes/PWDS_Light_Studio.ovt",
             "path": "frontend/data/themes/PWDS_Light_Studio.ovt",
-            "sha256": "376c26b44f01aa4e1d068cb837a090ec6eadb3e809302fac825bf40b79e05e35"
+            "sha256": "aad85828f0b389f713d8f920e50feff3f006b5c75ea82bcb9d3f6dfccc136bf5"
         }
     ]
 }
