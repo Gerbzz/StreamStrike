@@ -4,7 +4,7 @@ window.STRIKE_SITE_DATA = {
     name: 'StreamStrike',
     repo: 'Gerbzz/StreamStrike',
     logo: 'assets/app-logo.png',
-    accent: '#A855F7',
+    accent: '#F97316',
     platformShort: 'Windows x64',
     licenseLabel: 'GPL-2.0-or-later',
     badgeSubtitle: 'OBS 33.0.3 + Bounded Rust Studio',
@@ -41,7 +41,7 @@ window.STRIKE_SITE_DATA = {
       id: 'obs-foundation',
       name: 'OBS 33.0.3 Foundation',
       category: 'Core Engine & Overlay',
-      color: '#A855F7',
+      color: '#F97316',
       useRealLogo: true,
       preview: 'assets/streamstrike-workspace.png',
       meta: 'Native broadcast engine · C/C++ & Qt 6',
@@ -57,7 +57,7 @@ window.STRIKE_SITE_DATA = {
       id: 'hash-locked-overlay',
       name: 'Hash-Locked Overlay',
       category: 'Core Engine & Overlay',
-      color: '#C084FC',
+      color: '#FB923C',
       preview: 'assets/streamstrike-scenes-docks.png',
       meta: 'Deterministic source patching · overlay.json',
       summary: 'Reproducible input/output SHA-256 edits applied cleanly without mutating the upstream donor.',
@@ -72,7 +72,7 @@ window.STRIKE_SITE_DATA = {
       id: 'win-launcher',
       name: 'StreamStrike.exe Launcher',
       category: 'Core Engine & Overlay',
-      color: '#8B5CF6',
+      color: '#EA580C',
       useRealLogo: true,
       preview: 'assets/streamstrike-controls-deck.png',
       meta: 'Native Win32 GUI entrypoint · /SUBSYSTEM:WINDOWS',
@@ -121,7 +121,7 @@ window.STRIKE_SITE_DATA = {
       id: 'rust-iec-fader',
       name: 'IEC Audio Fader (#![no_std])',
       category: 'Bounded Rust Modules',
-      color: '#7C3AED',
+      color: '#F97316',
       preview: 'assets/streamstrike-studio-deck.png',
       meta: 'foundation/rust-fader/iec.rs · Linked into libobs',
       summary: 'Allocation-free Rust implementation of OBS IEC deflection-to-dB and dB-to-deflection curves.',
@@ -198,7 +198,7 @@ window.STRIKE_SITE_DATA = {
       id: 'isolated-profiles',
       name: 'Isolated User Profiles',
       category: 'Isolation & Releases',
-      color: '#A855F7',
+      color: '#F97316',
       preview: 'assets/streamstrike-workspace.png',
       meta: 'StreamStrikeConfig.hpp · Coexists with OBS',
       summary: 'Stores configs, scenes, logs, and plugins in %APPDATA%\\StreamStrike — never touching stock OBS.',
@@ -213,7 +213,7 @@ window.STRIKE_SITE_DATA = {
       id: 'portable-mode',
       name: 'Portable Windows Packaging',
       category: 'Isolation & Releases',
-      color: '#C084FC',
+      color: '#FB923C',
       preview: 'assets/streamstrike-controls-deck.png',
       meta: 'StreamStrike-windows-x64.zip · Zero installer',
       summary: 'Self-contained Windows x64 ZIP shipping portable_mode.txt, build-manifest.json, and GPL notices.',
@@ -258,7 +258,7 @@ window.STRIKE_SITE_DATA = {
       id: 'gpl-provenance',
       name: 'GPL-2.0-or-Later Provenance',
       category: 'Isolation & Releases',
-      color: '#6366F1',
+      color: '#EA580C',
       preview: 'assets/streamstrike-workspace.png',
       meta: 'ATTRIBUTION.md & evidence/upstream/COPYING',
       summary: 'Full upstream copyright preservation, lockfile receipts, and transparent PWDS non-affiliation.',
@@ -321,11 +321,11 @@ window.STRIKE_SITE_DATA = {
   const accentRgb = hexToRgb(SITE_META.accent || '#FF6A1A');
 
   const TINT_COLORS = {
-    obsidian: [7, 8, 12],
-    slate: [11, 15, 23],
-    prussian: [10, 22, 29],
-    bronze: [22, 17, 13],
-    indigo: [11, 16, 32],
+    charcoal: [18, 18, 18],
+    neutral: [18, 18, 18],
+    matte: [24, 24, 24],
+    void: [0, 0, 0],
+    obsidian: [18, 18, 18],
   };
 
   const plateImageCache = new Map();
@@ -375,9 +375,9 @@ window.STRIKE_SITE_DATA = {
     ctx.shadowBlur = isHovered ? 24 : 14;
     ctx.shadowOffsetY = isHovered ? 10 : 6;
 
-    // Dark obsidian backing frame
+    // Dark neutral matte backing frame
     traceRoundedRect(ctx, x, y, w, h, r);
-    ctx.fillStyle = '#0b0e15';
+    ctx.fillStyle = '#121212';
     ctx.fill();
     ctx.restore();
 

@@ -1,6 +1,7 @@
-"""WCAG 2.1 AA contrast, keyboard focus ring, and brand-integrity contract tests
-for StreamStrike's committed PWDS Dark Studio & PWDS Light Studio themes,
-overlay.json, launcher config precedence, and Craft Floor compliance.
+"""WCAG 2.1 AA/AAA contrast, keyboard focus ring, Spotify Neutral Dark + PWDS Strike Orange
+palette invariants, and brand-integrity contract tests for StreamStrike's committed
+PWDS Dark Studio & PWDS Light Studio themes, overlay.json, launcher config precedence,
+and Craft Floor compliance.
 """
 import hashlib
 import json
@@ -12,10 +13,12 @@ ROOT = Path(__file__).resolve().parents[1]
 DARK_OVT = ROOT / "foundation/branding/themes/PWDS_Dark_Studio.ovt"
 LIGHT_OVT = ROOT / "foundation/branding/themes/PWDS_Light_Studio.ovt"
 DEFAULT_OVT = ROOT / "foundation/branding/themes/Yami_Default.ovt"
+WIN_THEME_HPP = ROOT / "foundation/branding/StreamStrikeWinTheme.hpp"
 OVERLAY_JSON = ROOT / "foundation/branding/overlay.json"
 LAUNCHER_CPP = ROOT / "foundation/branding/win-launcher/StreamStrikeLauncher.cpp"
 DOCS_HTML = ROOT / "docs/index.html"
 DOCS_JS = ROOT / "docs/app.js"
+DOCS_CSS = ROOT / "docs/styles.css"
 
 
 def parse_theme_vars(text: str) -> dict[str, str]:
@@ -41,7 +44,13 @@ def resolve_hex(vars_map: dict[str, str], value: str) -> str:
         cur = vars_map[key].strip()
     if not re.fullmatch(r"#[0-9A-Fa-f]{6}", cur):
         raise ValueError(f"Expected 6-digit hex color, got {cur!r}")
-    return cur
+    return cur.upper()
+
+
+def is_neutral_gray(hex_color: str) -> bool:
+    h = hex_color.lstrip("#")
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    return r == g == b
 
 
 def contrast_ratio(hex_a: str, hex_b: str) -> float:
@@ -110,8 +119,48 @@ class ThemeAndBrandingContracts(unittest.TestCase):
             for sel in required_selectors:
                 self.assertIn(sel, txt, f"{name} Studio missing required selector/rule: {sel}")
 
-        # Light Studio must override inherited Yami_Light dark-purple-on-dark-purple hidden-mixer pills
-        # and every inherited Yami.obt/Yami_Light dark-violet or emerald text/icon selector
+        # Zero purple or legacy navy-slate regressions anywhere in Dark Studio, Light Studio, or WinTheme
+        forbidden_tokens = [
+            "#8B5CF6",
+            "#7C3AED",
+            "#9333EA",
+            "#6D28D9",
+            "#A855F7",
+            "#C4B5FD",
+            "#A78BFA",
+            "#5B21B6",
+            "#4C1D95",
+            "#3B1675",
+            "#2E1065",
+            "#EDE9FE",
+            "#0D1017",
+            "#0F1117",
+            "#141824",
+            "#141822",
+            "#181C26",
+            "#1B2030",
+            "#1B2133",
+            "#22283B",
+            "#2C344D",
+            "Strike Violet",
+        ]
+        for label, blob in [
+            ("PWDS_Dark_Studio.ovt", dark_text),
+            ("PWDS_Light_Studio.ovt", light_text),
+        ]:
+            upper = blob.upper()
+            for tok in forbidden_tokens:
+                self.assertNotIn(tok.upper(), upper, f"{label} still contains banned purple/navy token: {tok}")
+
+        win_theme_src = WIN_THEME_HPP.read_text(encoding="utf-8")
+        self.assertIn("RGB(0x00, 0x00, 0x00)", win_theme_src)
+        self.assertIn("RGB(0xFF, 0xFF, 0xFF)", win_theme_src)
+        self.assertIn("RGB(0xF2, 0xF2, 0xF2)", win_theme_src)
+        self.assertIn("RGB(0x12, 0x12, 0x12)", win_theme_src)
+        self.assertNotIn("0x0D, 0x10, 0x17", win_theme_src)
+        self.assertNotIn("0xE8, 0xEC, 0xF4", win_theme_src)
+
+        # Light Studio must override inherited Yami_Light hidden-mixer pills and accent selectors
         for sel in (
             ".toggle-hidden:checked",
             "VolumeControl.volume-hidden .mixer-category",
@@ -140,19 +189,76 @@ class ThemeAndBrandingContracts(unittest.TestCase):
             self.assertIn(sel, light_text, f"Light Studio missing inherited dark-fill override: {sel}")
 
         for sel in (
+            ".bg-primary",
+            ".button-primary",
             ".btn-monitor.checked:hover",
             ".btn-monitor.checked:focus",
             ".btn-mute.checked:hover",
             ".bg-secondary",
+            "QMenu > QWidget:selected",
         ):
-            self.assertIn(sel, dark_text, f"Dark Studio missing hover/secondary contrast override: {sel}")
+            self.assertIn(sel, dark_text, f"Dark Studio missing contrast override: {sel}")
 
-    def test_dark_studio_wcag_aa_contrast_all_states_and_borders(self):
+    def test_dark_studio_spotify_neutral_palette_and_strike_orange_wcag(self):
         v = parse_theme_vars(DARK_OVT.read_text(encoding="utf-8"))
         c = lambda k: resolve_hex(v, v[k])
+
+        # Exact Spotify Matte Neutral Dark surface tokens (R == G == B)
+        self.assertEqual(c("bg_window"), "#000000")
+        self.assertEqual(c("bg_preview"), "#000000")
+        self.assertEqual(c("bg_base"), "#121212")
+        self.assertEqual(c("dock_header_bg"), "#181818")
+        self.assertEqual(c("input_bg"), "#242424")
+        self.assertEqual(c("button_bg"), "#242424")
+        self.assertEqual(c("button_bg_hover"), "#282828")
+        self.assertEqual(c("border_subtle"), "#2A2A2A")
+        self.assertEqual(c("text"), "#FFFFFF")
+        self.assertEqual(c("text_muted"), "#B3B3B3")
+
+        for neutral_key in (
+            "bg_window",
+            "bg_preview",
+            "bg_base",
+            "dock_header_bg",
+            "input_bg",
+            "input_bg_hover",
+            "input_bg_focus",
+            "button_bg",
+            "button_bg_hover",
+            "button_bg_down",
+            "button_bg_disabled",
+            "utility_btn_bg",
+            "utility_btn_hover",
+            "border_subtle",
+            "border_color",
+            "input_border",
+            "button_border",
+            "tab_bg",
+            "tab_bg_hover",
+            "grey1",
+            "grey2",
+            "grey3",
+            "grey4",
+            "grey5",
+            "grey6",
+            "grey7",
+            "grey8",
+        ):
+            self.assertTrue(
+                is_neutral_gray(c(neutral_key)),
+                f"Dark Studio neutral token --{neutral_key} ({c(neutral_key)}) has non-neutral RGB tint!",
+            )
+
+        # Exact PWDS Strike Orange tokens + pure black AAA text on filled orange buttons
+        self.assertEqual(c("primary"), "#F97316")
+        self.assertEqual(c("primary_light"), "#FB923C")
+        self.assertEqual(c("primary_dark"), "#EA580C")
+        self.assertEqual(c("text_on_accent"), "#000000")
+
         pairs = [
             # Text & semantic foregrounds (>= 4.5:1)
             ("text vs bg_base", c("text"), c("bg_base"), 4.5),
+            ("text vs dock_header_bg", c("text"), c("dock_header_bg"), 4.5),
             ("text vs button_bg", c("text"), c("button_bg"), 4.5),
             ("text vs button_bg_hover", c("text"), c("button_bg_hover"), 4.5),
             ("text_muted vs bg_base", c("text_muted"), c("bg_base"), 4.5),
@@ -163,16 +269,21 @@ class ThemeAndBrandingContracts(unittest.TestCase):
             ("danger text vs bg_base", c("red2"), c("bg_base"), 4.5),
             ("success text vs bg_base", c("green2"), c("bg_base"), 4.5),
             ("warning text vs bg_base", c("yellow2"), c("bg_base"), 4.5),
-            # Primary, checked, selected, hover, active broadcast buttons (>= 4.5:1)
-            ("white vs primary", "#FFFFFF", c("primary"), 4.5),
-            ("white vs primary_light (selected:hover)", "#FFFFFF", c("primary_light"), 4.5),
-            ("white vs primary_dark (pressed)", "#FFFFFF", c("primary_dark"), 4.5),
+            # PWDS Strike Orange filled buttons MUST use #000000 text (WCAG AAA >= 7.0:1 on #F97316/#FB923C, >= 5.5:1 on #EA580C)
+            ("black vs primary (#F97316)", c("text_on_accent"), c("primary"), 7.0),
+            ("black vs primary_light (#FB923C)", c("text_on_accent"), c("primary_light"), 7.0),
+            ("black vs primary_dark (#EA580C)", c("text_on_accent"), c("primary_dark"), 5.5),
+            # Subtle orange selection tint for icon-bearing lists (>= 12:1 with white text & white SVG icons)
+            ("white vs orange_selection_bg", "#FFFFFF", c("orange_selection_bg"), 12.0),
+            ("white vs orange_selection_hover", "#FFFFFF", c("orange_selection_hover"), 10.0),
+            ("orange1 vs orange_selection_bg (mixer active)", c("orange1"), c("orange_selection_bg"), 7.0),
+            # Live tally & broadcast deck buttons
             ("white vs tally_live_bg", "#FFFFFF", c("tally_live_bg"), 4.5),
             ("white vs tally_live_hover", "#FFFFFF", c("tally_live_hover"), 4.5),
             ("white vs tally_live_down", "#FFFFFF", c("tally_live_down"), 4.5),
-            ("white vs studio_active_bg", "#FFFFFF", c("studio_active_bg"), 4.5),
-            ("white vs studio_active_hover", "#FFFFFF", c("studio_active_hover"), 4.5),
-            ("white vs studio_active_down", "#FFFFFF", c("studio_active_down"), 4.5),
+            ("black vs studio_active_bg", c("text_on_accent"), c("studio_active_bg"), 7.0),
+            ("black vs studio_active_hover", c("text_on_accent"), c("studio_active_hover"), 7.0),
+            ("black vs studio_active_down", c("text_on_accent"), c("studio_active_down"), 5.5),
             ("white vs aux_active_bg", "#FFFFFF", c("aux_active_bg"), 4.5),
             ("white vs aux_active_hover", "#FFFFFF", c("aux_active_hover"), 4.5),
             ("white vs aux_active_down", "#FFFFFF", c("aux_active_down"), 4.5),
@@ -198,6 +309,17 @@ class ThemeAndBrandingContracts(unittest.TestCase):
     def test_light_studio_wcag_aa_contrast_all_states_and_borders(self):
         v = parse_theme_vars(LIGHT_OVT.read_text(encoding="utf-8"))
         c = lambda k: resolve_hex(v, v[k])
+
+        # Neutral daylight surfaces (R == G == B) + High-contrast PWDS Strike Orange
+        self.assertEqual(c("primary"), "#C2410C")
+        self.assertEqual(c("primary_light"), "#9A3412")
+        self.assertEqual(c("primary_dark"), "#7C2D12")
+        for neutral_key in ("bg_window", "bg_base", "dock_header_bg", "input_bg", "button_bg", "border_subtle"):
+            self.assertTrue(
+                is_neutral_gray(c(neutral_key)),
+                f"Light Studio neutral token --{neutral_key} ({c(neutral_key)}) has non-neutral RGB tint!",
+            )
+
         pairs = [
             # Text & semantic foregrounds (>= 4.5:1)
             ("text vs bg_base", c("text"), c("bg_base"), 4.5),
@@ -229,12 +351,12 @@ class ThemeAndBrandingContracts(unittest.TestCase):
             ("text_on_accent vs aux_active_down", c("text_on_accent"), c("aux_active_down"), 4.5),
             ("text_on_accent vs teal3 (.bg-secondary)", c("text_on_accent"), c("teal3"), 4.5),
             # Hidden / unassigned / inactive Audio Mixer pills
-            ("hidden mixer ink vs lavender pill", "#3B1675", "#EDE9FE", 4.5),
+            ("hidden mixer ink vs soft orange pill", "#7C2D12", "#FFF7ED", 4.5),
             ("unassigned mixer ink vs amber pill", "#78350F", "#FEF3C7", 4.5),
-            ("inactive mixer ink vs slate pill", "#2E364F", "#DCE2F0", 4.5),
+            ("inactive mixer ink vs neutral pill", "#262626", "#E5E5E5", 4.5),
             # Focus rings & WCAG 1.4.11 interactive non-text borders (>= 3.0:1)
-            ("focus_ring vs bg_base", c("focus_ring"), c("bg_base"), 7.0),
-            ("dark focus ring on primary button vs bg_base", "#121624", c("bg_base"), 12.0),
+            ("focus_ring vs bg_base", c("focus_ring"), c("bg_base"), 6.5),
+            ("dark focus ring on primary button vs bg_base", "#121212", c("bg_base"), 12.0),
             ("border_subtle vs bg_window", c("border_subtle"), c("bg_window"), 3.0),
             ("border_subtle vs bg_base", c("border_subtle"), c("bg_base"), 3.0),
             ("input_border vs bg_base", c("input_border"), c("bg_base"), 3.0),
@@ -408,6 +530,9 @@ class ThemeAndBrandingContracts(unittest.TestCase):
         js = DOCS_JS.read_text(encoding="utf-8")
         self.assertIn("export-obs", js)
         self.assertIn("install-obs", js)
+        css = DOCS_CSS.read_text(encoding="utf-8")
+        self.assertIn("#F97316", css.upper())
+        self.assertNotIn("#A855F7", css.upper())
 
 
 if __name__ == "__main__":

@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 340" preserveAspectRatio="none" fill="none">
   <defs>
     <linearGradient id="wave">
-      <stop stop-color="#9333ea" stop-opacity=".24"/>
-      <stop offset=".24" stop-color="#a855f7"/>
-      <stop offset=".42" stop-color="#c084fc"/>
-      <stop offset=".54" stop-color="#f3e8ff"/>
-      <stop offset=".74" stop-color="#7dd3fc"/>
-      <stop offset="1" stop-color="#3b82f6" stop-opacity=".24"/>
+      <stop stop-color="#ea580c" stop-opacity=".24"/>
+      <stop offset=".24" stop-color="#f97316"/>
+      <stop offset=".44" stop-color="#fb923c"/>
+      <stop offset=".56" stop-color="#ffedd5"/>
+      <stop offset=".76" stop-color="#f97316"/>
+      <stop offset="1" stop-color="#c2410c" stop-opacity=".24"/>
     </linearGradient>
   </defs>
   <g stroke="url(#wave)" stroke-width="1" stroke-opacity=".32">

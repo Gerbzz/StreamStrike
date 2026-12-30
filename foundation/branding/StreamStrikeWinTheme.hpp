@@ -53,12 +53,12 @@ inline void applyToWidget(QWidget *widget, bool isDark)
 		fn(hwnd, kUseImmersiveDarkModeLegacy, &darkVal, sizeof(darkVal));
 	}
 
-	// Windows 11 (22000+): harmonize titlebar surface & caption ink with PWDS theme chrome.
+	// Windows 11 (22000+): harmonize titlebar surface & caption ink with PWDS Spotify-Dark / Neutral Light chrome.
 	// Silently ignored on Windows 10 where attributes 35/36 are unsupported.
 	constexpr DWORD kCaptionColor = 35;
 	constexpr DWORD kTextColor = 36;
-	const COLORREF caption = isDark ? RGB(0x0D, 0x10, 0x17) : RGB(0xE8, 0xEC, 0xF4);
-	const COLORREF textCol = isDark ? RGB(0xF4, 0xF6, 0xFB) : RGB(0x12, 0x16, 0x24);
+	const COLORREF caption = isDark ? RGB(0x00, 0x00, 0x00) : RGB(0xF2, 0xF2, 0xF2);
+	const COLORREF textCol = isDark ? RGB(0xFF, 0xFF, 0xFF) : RGB(0x12, 0x12, 0x12);
 	fn(hwnd, kCaptionColor, &caption, sizeof(caption));
 	fn(hwnd, kTextColor, &textCol, sizeof(textCol));
 }

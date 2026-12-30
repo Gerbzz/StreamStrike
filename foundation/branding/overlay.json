@@ -803,7 +803,7 @@
         {
             "source": "foundation/branding/StreamStrikeWinTheme.hpp",
             "path": "frontend/utility/StreamStrikeWinTheme.hpp",
-            "sha256": "d3fcc5746d92cb9ebaa98750b7336e537efa85262ff0b41d619b0ff91c7f4de9"
+            "sha256": "521461227403857a3d17038f5865bedf8d9d5b3e0db2b2cba567943d51414a08"
         },
         {
             "source": "foundation/rust-fader/iec.rs",
@@ -823,12 +823,12 @@
         {
             "source": "foundation/branding/themes/PWDS_Dark_Studio.ovt",
             "path": "frontend/data/themes/PWDS_Dark_Studio.ovt",
-            "sha256": "8f43ef598b3ed244521e5e8093ef6d3402942af7c9a3df491981bdd56d34f3dd"
+            "sha256": "cf12712a28af818a29424e3e3ff048e29b87ce64d9ea4017e25476eb20bfa271"
         },
         {
             "source": "foundation/branding/themes/PWDS_Light_Studio.ovt",
             "path": "frontend/data/themes/PWDS_Light_Studio.ovt",
-            "sha256": "aad85828f0b389f713d8f920e50feff3f006b5c75ea82bcb9d3f6dfccc136bf5"
+            "sha256": "0c547fc0100e1698f11f124f70db234a5d678c85e998f7766ee0ba8634b58094"
         }
     ]
 }

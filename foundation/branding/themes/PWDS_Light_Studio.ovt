@@ -1,9 +1,10 @@
 /* ------------------------------------------------------------------------- *
- * StreamStrike — PWDS Light Studio Theme (WCAG 2.1 AA Daylight Console)     *
+ * StreamStrike — PWDS Light Studio Theme (Neutral Daylight + Strike Orange) *
  *                                                                           *
- * Daylight broadcast studio palette with >= 4.5:1 text & button contrast,   *
- * >= 3:1 borders & icons, 2px Strike Violet focus rings, broadcast tally    *
- * Controls hierarchy, and tabular monospace telemetry.                      *
+ * Clean neutral daylight studio surfaces (R == G == B zero blue cast) with  *
+ * high-contrast PWDS Strike Orange (#C2410C / #9A3412 / #7C2D12, >= 4.5:1   *
+ * text & button contrast, >= 3:1 borders & controls), 2px Strike Orange     *
+ * focus rings, broadcast tally Controls hierarchy, and tabular telemetry.   *
  * ------------------------------------------------------------------------- */
 
 @OBSThemeMeta {
@@ -15,20 +16,28 @@
 }
 
 @OBSThemeVars {
-    /* Strike Violet brand ramp (AA/AAA on light & white text on fills) */
-    --purple1: #4C1D95;
-    --purple2: #5B21B6;
-    --purple3: #6D28D9;
-    --purple4: #5B21B6;
-    --purple5: #4C1D95;
-    --purple6: #3B1675;
+    /* PWDS Strike Orange daylight ramp (WCAG AA/AAA >= 4.5:1 on light & with #FFFFFF text) */
+    --orange1: #9A3412;
+    --orange2: #C2410C;
+    --orange3: #C2410C;
+    --orange4: #9A3412;
+    --orange5: #7C2D12;
+    --orange6: #FFF7ED;
 
-    --blue1: #4C1D95;
-    --blue2: #5B21B6;
-    --blue3: #5B21B6;
-    --blue4: #4C1D95;
-    --blue5: #3B1675;
-    --blue6: #EDE9FE;
+    /* Map inherited Yami purple & blue tokens onto Light Strike Orange (zero purple/blue) */
+    --purple1: #9A3412;
+    --purple2: #C2410C;
+    --purple3: #C2410C;
+    --purple4: #9A3412;
+    --purple5: #7C2D12;
+    --purple6: #FFF7ED;
+
+    --blue1: #9A3412;
+    --blue2: #EA580C;
+    --blue3: #C2410C;
+    --blue4: #9A3412;
+    --blue5: #7C2D12;
+    --blue6: #FFF7ED;
 
     /* Broadcast semantic tally colors */
     --red1: #991B1B;
@@ -54,33 +63,33 @@
 
     --teal3: #0369A1;
 
-    /* Daylight studio neutral ramp */
-    --grey1: #434E6B;
-    --grey2: #687494;
-    --grey3: #EDF1FA;
+    /* Clean pure neutral daylight ramp (R == G == B) */
+    --grey1: #525252;
+    --grey2: #737373;
+    --grey3: #F5F5F5;
     --grey4: #FFFFFF;
-    --grey5: #E1E6F2;
-    --grey6: #F7F9FC;
-    --grey7: #E8ECF4;
-    --grey8: #DCE2F0;
+    --grey5: #EAEAEA;
+    --grey6: #FAFAFA;
+    --grey7: #F2F2F2;
+    --grey8: #E5E5E5;
 
-    --black1: #121624;
-    --black2: #1E2436;
-    --black3: #2E364F;
-    --black4: #424C66;
-    --black5: #56617D;
+    --black1: #121212;
+    --black2: #1F1F1F;
+    --black3: #333333;
+    --black4: #4A4A4A;
+    --black5: #595959;
 
-    --bg_window: #E8ECF4;
-    --bg_base: #F7F9FC;
-    --bg_preview: #10131C;
-    --dock_header_bg: #E1E6F2;
-    --border_subtle: #636F8F;
+    --bg_window: #F2F2F2;
+    --bg_base: #FAFAFA;
+    --bg_preview: #121212;
+    --dock_header_bg: #EAEAEA;
+    --border_subtle: #666666;
 
-    --primary: #5B21B6;
-    --primary_light: #6D28D9;
-    --primary_lighter: #4C1D95;
-    --primary_dark: #4C1D95;
-    --primary_darker: #3B1675;
+    --primary: #C2410C;
+    --primary_light: #9A3412;
+    --primary_lighter: #EA580C;
+    --primary_dark: #7C2D12;
+    --primary_darker: #62230E;
 
     --tally_live_bg: #B91C1C;
     --tally_live_hover: #991B1B;
@@ -101,81 +110,81 @@
     --aux_active_down: #064E3B;
     --aux_active_border: #064E3B;
 
-    --utility_btn_bg: #EDF1F8;
-    --utility_btn_hover: #E1E6F2;
-    --utility_btn_border: #5E6A8A;
+    --utility_btn_bg: #F2F2F2;
+    --utility_btn_hover: #E5E5E5;
+    --utility_btn_border: #666666;
 
-    --text: #121624;
-    --text_light: #1E2436;
+    --text: #121212;
+    --text_light: #1F1F1F;
     --text_on_accent: #FFFFFF;
-    --text_muted: #424C66;
-    --text_disabled: #56617D;
-    --text_inactive: #2E364F;
+    --text_muted: #4A4A4A;
+    --text_disabled: #595959;
+    --text_inactive: #333333;
 
     --highlight_width: 2px;
-    --highlight_color: #5B21B6;
-    --border_highlight: #5B21B6;
-    --focus_ring: #5B21B6;
+    --highlight_color: #9A3412;
+    --border_highlight: #9A3412;
+    --focus_ring: #9A3412;
 
     --font_small: max(8.5pt, calc(0.85pt * var(--font_base_value)));
     --font_xsmall: max(8pt, calc(0.8pt * var(--font_base_value)));
 
-    --border_color: #636F8F;
+    --border_color: #666666;
     --border_radius: 5px;
     --border_radius_small: 3px;
     --border_radius_large: 7px;
 
     --input_bg: #FFFFFF;
-    --input_bg_hover: #F2F5FC;
+    --input_bg_hover: #F5F5F5;
     --input_bg_focus: #FFFFFF;
-    --input_border: #5E6A8A;
-    --input_border_hover: #434E6B;
-    --input_border_focus: #5B21B6;
+    --input_border: #666666;
+    --input_border_hover: #333333;
+    --input_border_focus: #9A3412;
 
     --button_bg: #FFFFFF;
-    --button_bg_hover: #EDF1FA;
-    --button_bg_down: #DCE3F2;
-    --button_bg_disabled: #EAEEF7;
+    --button_bg_hover: #F2F2F2;
+    --button_bg_down: #E5E5E5;
+    --button_bg_disabled: #ECECEC;
 
-    --button_border: #5E6A8A;
-    --button_border_hover: #434E6B;
-    --button_border_focus: #5B21B6;
+    --button_border: #666666;
+    --button_border_hover: #333333;
+    --button_border_focus: #9A3412;
 
-    --list_item_bg_selected: #5B21B6;
-    --list_item_bg_hover: #E5EAF7;
+    --list_item_bg_selected: #C2410C;
+    --list_item_bg_hover: #EAEAEA;
 
-    --tab_bg: #E8ECF4;
-    --tab_bg_hover: #DCE3F2;
-    --tab_bg_down: #5B21B6;
-    --tab_bg_disabled: #E8ECF4;
+    --tab_bg: #F2F2F2;
+    --tab_bg_hover: #E5E5E5;
+    --tab_bg_down: #9A3412;
+    --tab_bg_disabled: #F2F2F2;
 
-    --tab_border: #636F8F;
-    --tab_border_hover: #434E6B;
-    --tab_border_focus: #5B21B6;
-    --tab_border_selected: #5B21B6;
+    --tab_border: #666666;
+    --tab_border_hover: #333333;
+    --tab_border_focus: #9A3412;
+    --tab_border_selected: #C2410C;
 
-    --scrollbar_bg: #E8ECF4;
-    --scrollbar_handle: #8A96B5;
-    --scrollbar_hover: #5E6A8A;
-    --scrollbar_down: #5B21B6;
-    --scrollbar_border: #636F8F;
+    --scrollbar_bg: #F2F2F2;
+    --scrollbar_handle: #A3A3A3;
+    --scrollbar_hover: #666666;
+    --scrollbar_down: #C2410C;
+    --scrollbar_border: #737373;
 
-    --palette_window: #E8ECF4;
-    --palette_windowText: #121624;
-    --palette_base: #F7F9FC;
+    --palette_window: #F2F2F2;
+    --palette_windowText: #121212;
+    --palette_base: #FAFAFA;
     --palette_light: #FFFFFF;
-    --palette_mid: #DCE2F0;
-    --palette_dark: #636F8F;
-    --palette_highlight: #5B21B6;
+    --palette_mid: #E5E5E5;
+    --palette_dark: #666666;
+    --palette_highlight: #C2410C;
     --palette_highlightedText: #FFFFFF;
-    --palette_text: #121624;
-    --palette_link: #5B21B6;
-    --palette_linkVisited: #4C1D95;
+    --palette_text: #121212;
+    --palette_link: #C2410C;
+    --palette_linkVisited: #9A3412;
     --palette_button: #FFFFFF;
-    --palette_buttonText: #121624;
-    --palette_text_active: #121624;
-    --palette_text_disabled: #56617D;
-    --palette_text_inactive: #2E364F;
+    --palette_buttonText: #121212;
+    --palette_text_active: #121212;
+    --palette_text_disabled: #595959;
+    --palette_text_inactive: #333333;
 }
 
 QWidget {
@@ -240,7 +249,7 @@ QMenuBar::item:pressed {
 QMenu,
 QMenu > QMenu {
     background-color: #FFFFFF;
-    border: 1px solid #687494;
+    border: 1px solid #737373;
     border-radius: 6px;
     padding: 5px;
 }
@@ -258,9 +267,9 @@ QMenu::item:selected:hover {
 }
 
 QToolTip {
-    background-color: #121624;
+    background-color: #181818;
     color: #FFFFFF;
-    border: 1px solid #434E6B;
+    border: 1px solid #525252;
     border-radius: 4px;
     padding: 5px 9px;
 }
@@ -377,7 +386,7 @@ OBSQTDisplay {
 }
 
 OBSDock QToolBar {
-    background-color: #EDF1F8;
+    background-color: #F2F2F2;
     border-top: 1px solid var(--border_subtle);
     padding: 3px 4px;
     min-height: 32px;
@@ -399,7 +408,7 @@ OBSDock QToolBar QToolButton {
 }
 
 OBSDock QToolBar QToolButton:hover {
-    background-color: #DCE3F2;
+    background-color: #E5E5E5;
     border-color: var(--button_border_hover);
 }
 
@@ -438,7 +447,7 @@ OBSDock QToolBar QToolButton:focus {
 #transitionProps:disabled,
 .btn-tool:disabled {
     background-color: var(--button_bg_disabled);
-    border: 1px solid #C2CADC;
+    border: 1px solid #C4C4C4;
     color: var(--text_disabled);
 }
 
@@ -460,6 +469,7 @@ OBSDock QToolBar QToolButton:focus {
     background-color: var(--primary);
     color: var(--text_on_accent);
     border: 1px solid var(--primary_dark);
+    font-weight: 700;
 }
 
 #streamButton:hover,
@@ -476,7 +486,7 @@ OBSDock QToolBar QToolButton:focus {
 
 #streamButton:focus,
 #broadcastButton:focus {
-    border: 2px solid #121624;
+    border: 2px solid #121212;
 }
 
 #recordButton {
@@ -555,7 +565,7 @@ OBSDock QToolBar QToolButton:focus {
 #streamButton:focus.state-active,
 #recordButton:focus.state-active,
 #broadcastButton:focus.state-active {
-    border: 2px solid #121624;
+    border: 2px solid #121212;
 }
 
 #modeSwitch:!hover:!pressed.state-active,
@@ -581,7 +591,7 @@ OBSDock QToolBar QToolButton:focus {
 
 #modeSwitch:focus.state-active,
 #pauseRecordButton:focus.state-active {
-    border: 2px solid #121624;
+    border: 2px solid #121212;
 }
 
 #replayBufferButton:!pressed.state-active,
@@ -609,7 +619,7 @@ OBSDock QToolBar QToolButton:focus {
 
 #replayBufferButton:focus.state-active,
 #virtualCamButton:focus.state-active {
-    border: 2px solid #121624;
+    border: 2px solid #121212;
 }
 
 QPushButton {
@@ -640,7 +650,7 @@ QToolButton:checked:hover,
 QPushButton:checked:focus,
 QToolButton:checked:focus,
 .btn-tool:checked:focus {
-    border: 2px solid #121624;
+    border: 2px solid #121212;
 }
 
 QPushButton:focus,
@@ -712,7 +722,7 @@ idian--Row QComboBox QAbstractItemView::item:selected:hover {
 
 .button-primary:focus {
     background-color: var(--primary);
-    border: 2px solid #121624;
+    border: 2px solid #121212;
     color: var(--text_on_accent);
 }
 
@@ -757,7 +767,7 @@ SourceSelectButton QPushButton:checked:hover {
 SourceSelectButton:checked:focus,
 SourceSelectButton QPushButton:checked:focus {
     background-color: var(--primary);
-    border: 2px solid #121624;
+    border: 2px solid #121212;
     color: var(--text_on_accent);
 }
 
@@ -792,15 +802,15 @@ QTabBar::tab:pressed {
 .btn-monitor.checked:focus,
 .btn-monitor:checked:focus {
     background-color: var(--aux_active_bg);
-    border: 2px solid #121624;
+    border: 2px solid #121212;
     color: var(--text_on_accent);
     qproperty-icon: url(theme:Dark/headphones.svg);
 }
 
 .toggle-hidden:checked {
-    background-color: #EDE9FE;
-    border: 1px solid #5B21B6;
-    color: #3B1675;
+    background-color: #FFF7ED;
+    border: 1px solid #C2410C;
+    color: #7C2D12;
 }
 
 VolumeControl .mixer-category,
@@ -810,8 +820,8 @@ VolumeControl.volume-pinned .mixer-category {
 }
 
 VolumeControl.volume-hidden .mixer-category {
-    background-color: #EDE9FE;
-    color: #3B1675;
+    background-color: #FFF7ED;
+    color: #7C2D12;
 }
 
 VolumeControl.volume-unassigned .mixer-category {
@@ -820,8 +830,8 @@ VolumeControl.volume-unassigned .mixer-category {
 }
 
 VolumeControl.volume-inactive .mixer-category {
-    background-color: #DCE2F0;
-    color: #2E364F;
+    background-color: #E5E5E5;
+    color: #262626;
 }
 
 VolumeControl.volume-preview .mixer-category {
@@ -830,7 +840,7 @@ VolumeControl.volume-preview .mixer-category {
 }
 
 VolumeMeter {
-    color: #3B455E;
+    color: #404040;
     font-size: 8pt;
     font-weight: 600;
     qproperty-backgroundNominalColor: #BBF7D0;
@@ -839,9 +849,9 @@ VolumeMeter {
     qproperty-foregroundNominalColor: #15803D;
     qproperty-foregroundWarningColor: #D97706;
     qproperty-foregroundErrorColor: #DC2626;
-    qproperty-magnitudeColor: #121624;
-    qproperty-majorTickColor: #1E2436;
-    qproperty-minorTickColor: #56617D;
+    qproperty-magnitudeColor: #121212;
+    qproperty-majorTickColor: #1F1F1F;
+    qproperty-minorTickColor: #595959;
 }
 
 VolumeControl #volLabel {
@@ -850,8 +860,29 @@ VolumeControl #volLabel {
     min-width: 56px;
 }
 
+QSlider::groove {
+    background-color: #D4D4D4;
+    border-radius: 3px;
+}
+
+QSlider::sub-page:horizontal,
+QSlider::add-page:vertical {
+    background-color: var(--primary);
+    border-radius: 3px;
+}
+
+QSlider::handle {
+    background-color: #FFFFFF;
+    border: 1px solid #C2410C;
+    border-radius: 4px;
+}
+
+QSlider::handle:hover {
+    background-color: #FFF7ED;
+}
+
 OBSBasicStatusBar {
-    background-color: #E1E6F2;
+    background-color: #EAEAEA;
     border-top: 1px solid var(--border_subtle);
     min-height: 28px;
 }

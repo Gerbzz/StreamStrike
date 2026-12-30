@@ -871,8 +871,10 @@ def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
             dark_pixels = verify_rendered_palette_pixels(
                 p_empty,
                 [
-                    ("obsidian_dock_base", (0x14, 0x18, 0x24), 6),
-                    ("strike_violet_cta", (0x6D, 0x28, 0xD9), 10),
+                    ("spotify_neutral_void", (0x00, 0x00, 0x00), 4),
+                    ("spotify_neutral_base", (0x12, 0x12, 0x12), 4),
+                    ("spotify_neutral_panel", (0x18, 0x18, 0x18), 4),
+                    ("pwds_strike_orange_cta", (0xF9, 0x73, 0x16), 10),
                 ],
             )
             dark_titlebar_luma = verify_titlebar_tone(p_empty, expect_dark=True)
@@ -899,7 +901,7 @@ def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
                     "sceneName": "StreamStrike Live",
                     "inputName": "Studio Backdrop",
                     "inputKind": "color_source_v3",
-                    "inputSettings": {"color": 0xFF281914, "width": 1280, "height": 720},
+                    "inputSettings": {"color": 0xFF181818, "width": 1280, "height": 720},
                     "sceneItemEnabled": True,
                 },
             )
@@ -909,7 +911,7 @@ def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
                     "sceneName": "StreamStrike Live",
                     "inputName": "Broadcast Lower Third",
                     "inputKind": "color_source_v3",
-                    "inputSettings": {"color": 0xFFD9286D, "width": 1160, "height": 116},
+                    "inputSettings": {"color": 0xFF1673F9, "width": 1160, "height": 116},
                     "sceneItemEnabled": True,
                 },
             )
@@ -930,7 +932,7 @@ def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
                     "inputSettings": {
                         "text": "STREAMSTRIKE 33.0.7  ·  PWDS DARK STUDIO",
                         "font": {"face": "Segoe UI", "size": 46, "style": "Bold", "flags": 1},
-                        "color": 0xFFFBF6F4,
+                        "color": 0xFF000000,
                     },
                     "sceneItemEnabled": True,
                 },
@@ -952,7 +954,7 @@ def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
                     "inputSettings": {
                         "text": "1280x720 @ 30 FPS  |  Rust #![no_std] Audio Faders  |  Isolated StreamStrike Profile",
                         "font": {"face": "Segoe UI", "size": 24, "style": "Regular", "flags": 0},
-                        "color": 0xFFFDCEEC,
+                        "color": 0xFF181818,
                     },
                     "sceneItemEnabled": True,
                 },
@@ -972,7 +974,7 @@ def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
                     "sceneName": "BRB Intermission",
                     "inputName": "BRB Matte",
                     "inputKind": "color_source_v3",
-                    "inputSettings": {"color": 0xFF33211B, "width": 1280, "height": 720},
+                    "inputSettings": {"color": 0xFF181818, "width": 1280, "height": 720},
                     "sceneItemEnabled": True,
                 },
             )
@@ -985,7 +987,7 @@ def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
                     "inputSettings": {
                         "text": "BE RIGHT BACK — STANDBY STAGE",
                         "font": {"face": "Segoe UI", "size": 48, "style": "Bold", "flags": 1},
-                        "color": 0xFFFBF6F4,
+                        "color": 0xFFFFFFFF,
                     },
                     "sceneItemEnabled": True,
                 },
@@ -1216,8 +1218,8 @@ def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
             light_pixels = verify_rendered_palette_pixels(
                 p_light,
                 [
-                    ("daylight_dock_base", (0xF7, 0xF9, 0xFC), 8),
-                    ("light_strike_violet_cta", (0x5B, 0x21, 0xB6), 10),
+                    ("neutral_daylight_base", (0xFA, 0xFA, 0xFA), 6),
+                    ("light_strike_orange_cta", (0xC2, 0x41, 0x0C), 10),
                 ],
             )
             light_titlebar_luma = verify_titlebar_tone(p_light, expect_dark=False)

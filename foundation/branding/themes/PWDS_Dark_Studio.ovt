@@ -1,10 +1,12 @@
 /* ------------------------------------------------------------------------- *
- * StreamStrike — PWDS Dark Studio Theme (Impeccable Operate Mode)           *
+ * StreamStrike — PWDS Dark Studio Theme (Spotify Matte Neutral + Orange)    *
  *                                                                           *
- * Committed obsidian-indigo broadcast studio palette with WCAG 2.1 AA       *
- * contrast (>= 4.5:1 text, >= 3:1 borders/controls), high-visibility 2px    *
- * keyboard focus rings, broadcast tally Controls hierarchy, tabular         *
- * monospace telemetry, unified toolbar hit targets, and DPI-safe geometry.  *
+ * Pure neutral matte charcoal surfaces (#000000 / #121212 / #181818 /       *
+ * #242424 / #282828, R == G == B zero blue/navy/purple tint) paired with    *
+ * PWDS Strike Orange (#F97316 / #FB923C / #EA580C) and #000000 AAA text on  *
+ * filled orange controls, WCAG 2.1 AA contrast (>= 4.5:1 text, >= 3:1       *
+ * interactive borders), visible 2px focus rings, broadcast tally Controls   *
+ * hierarchy, tabular monospace telemetry, and 100% authentic OBS layout.    *
  * ------------------------------------------------------------------------- */
 
 @OBSThemeMeta {
@@ -16,21 +18,28 @@
 }
 
 @OBSThemeVars {
-    /* Strike Violet brand ramp */
-    --purple1: #C4B5FD;
-    --purple2: #A78BFA;
-    --purple3: #7C3AED;
-    --purple4: #6D28D9;
-    --purple5: #5B21B6;
-    --purple6: #3B1675;
+    /* PWDS Strike Orange brand ramp (replaces upstream blue/purple everywhere) */
+    --orange1: #FDBA74;
+    --orange2: #FB923C;
+    --orange3: #F97316;
+    --orange4: #EA580C;
+    --orange5: #C2410C;
+    --orange6: #382112;
 
-    /* Map primary palette to Strike Violet */
-    --blue1: #C4B5FD;
-    --blue2: #7C3AED;
-    --blue3: #6D28D9;
-    --blue4: #5B21B6;
-    --blue5: #4C1D95;
-    --blue6: #2E1065;
+    /* Map inherited Yami purple & blue tokens onto PWDS Strike Orange (zero purple/blue leaks) */
+    --purple1: #FDBA74;
+    --purple2: #FB923C;
+    --purple3: #F97316;
+    --purple4: #EA580C;
+    --purple5: #4A2B16;
+    --purple6: #382112;
+
+    --blue1: #FDBA74;
+    --blue2: #FB923C;
+    --blue3: #F97316;
+    --blue4: #EA580C;
+    --blue5: #C2410C;
+    --blue6: #382112;
 
     /* Broadcast semantic tally colors (all WCAG AA checked) */
     --red1: #FCA5A5;
@@ -38,59 +47,64 @@
     --red3: #DC2626;
     --red4: #B91C1C;
     --red5: #7F1D1D;
-    --red6: #3F151D;
+    --red6: #3B1418;
 
     --green1: #6EE7B7;
     --green2: #4ADE80;
     --green3: #22C55E;
     --green4: #047857;
     --green5: #065F46;
-    --green6: #102F23;
+    --green6: #102B20;
 
     --yellow1: #FDE68A;
     --yellow2: #FBBF24;
     --yellow3: #F59E0B;
-    --yellow4: #B45309;
-    --yellow5: #78350F;
-    --yellow6: #3B240C;
+    --yellow4: #D97706;
+    --yellow5: #92400E;
+    --yellow6: #33220B;
 
     --teal1: #7DD3FC;
     --teal2: #38BDF8;
     --teal3: #0369A1;
     --teal4: #0369A1;
     --teal5: #075985;
-    --teal6: #0C2B42;
+    --teal6: #102A3A;
 
-    /* Obsidian-indigo studio neutral surfaces (tinted, never flat gray) */
-    --grey1: #8896C4;
-    --grey2: #5E6B94;
-    --grey3: #2C344D;
-    --grey4: #22283B;
-    --grey5: #1B2133;
-    --grey6: #141824;
-    --grey7: #0D1017;
-    --grey8: #080A10;
+    /* Pure Spotify Matte Neutral Dark ramp (R == G == B, zero blue/navy/purple cast) */
+    --grey1: #A3A3A3;
+    --grey2: #737373;
+    --grey3: #282828;
+    --grey4: #242424;
+    --grey5: #181818;
+    --grey6: #121212;
+    --grey7: #000000;
+    --grey8: #000000;
 
-    /* Crisp cool-tinted studio ink */
-    --white1: #F4F6FB;
-    --white2: #E2E7F4;
-    --white3: #CBD4EA;
-    --white4: #B7C2DC;
-    --white5: #AAB5D0;
+    /* Pure neutral ink ramp */
+    --white1: #FFFFFF;
+    --white2: #E5E5E5;
+    --white3: #CCCCCC;
+    --white4: #B3B3B3;
+    --white5: #8A8A8A;
 
-    /* Core surfaces */
-    --bg_window: #0D1017;
-    --bg_base: #141824;
-    --bg_preview: #080A10;
-    --dock_header_bg: #1B2133;
-    --border_subtle: #38415E;
+    /* Core Spotify Neutral Dark surfaces */
+    --bg_window: #000000;
+    --bg_base: #121212;
+    --bg_preview: #000000;
+    --dock_header_bg: #181818;
+    --border_subtle: #2A2A2A;
+    --border_divider: #333333;
 
-    /* Primary & selection accents */
-    --primary: #6D28D9;
-    --primary_light: #7C3AED;
-    --primary_lighter: #C4B5FD;
-    --primary_dark: #5B21B6;
-    --primary_darker: #4C1D95;
+    /* Primary PWDS Strike Orange accent tokens */
+    --primary: #F97316;
+    --primary_light: #FB923C;
+    --primary_lighter: #FDBA74;
+    --primary_dark: #EA580C;
+    --primary_darker: #C2410C;
+
+    /* Subtle orange selection fill (opaque matte equivalent of rgba(249, 115, 22, 0.16) on #181818) */
+    --orange_selection_bg: #382112;
+    --orange_selection_hover: #4A2B16;
 
     /* Broadcast Controls Deck semantic tokens */
     --tally_live_bg: #B91C1C;
@@ -98,13 +112,13 @@
     --tally_live_down: #991B1B;
     --tally_live_border: #FCA5A5;
 
-    --rec_idle_bg: #2A1823;
-    --rec_idle_hover: #3B1E2E;
+    --rec_idle_bg: #241517;
+    --rec_idle_hover: #331B1E;
     --rec_idle_border: #E11D48;
 
-    --studio_active_bg: #B45309;
-    --studio_active_hover: #9A3412;
-    --studio_active_down: #7C2D12;
+    --studio_active_bg: #F59E0B;
+    --studio_active_hover: #FBBF24;
+    --studio_active_down: #D97706;
     --studio_active_border: #FDE68A;
 
     --aux_active_bg: #047857;
@@ -112,85 +126,87 @@
     --aux_active_down: #064E3B;
     --aux_active_border: #6EE7B7;
 
-    --utility_btn_bg: #171C2B;
-    --utility_btn_hover: #252D43;
-    --utility_btn_border: #6776A3;
+    --utility_btn_bg: #181818;
+    --utility_btn_hover: #282828;
+    --utility_btn_border: #737373;
 
     /* Typography & contrast-verified text tokens */
-    --text: #F4F6FB;
+    --text: #FFFFFF;
     --text_light: #FFFFFF;
-    --text_muted: #AAB5D0;
-    --text_disabled: #8B97B8;
-    --text_inactive: #E2E7F4;
+    --text_on_accent: #000000;
+    --text_muted: #B3B3B3;
+    --text_subtle: #727272;
+    --text_disabled: #8A8A8A;
+    --text_inactive: #E5E5E5;
 
-    /* Accessibility focus ring tokens (WCAG 2.1 AA >= 7.9:1) */
+    /* Accessibility focus ring tokens (WCAG 2.1 AAA >= 9.2:1) */
     --highlight_width: 2px;
-    --highlight_color: #C4B5FD;
-    --border_highlight: #C4B5FD;
-    --focus_ring: #C4B5FD;
+    --highlight_color: #FDBA74;
+    --border_highlight: #FDBA74;
+    --focus_ring: #FDBA74;
 
     /* Readable font scale (never sub-8pt unreadable telemetry) */
     --font_small: max(8.5pt, calc(0.85pt * var(--font_base_value)));
     --font_xsmall: max(8pt, calc(0.8pt * var(--font_base_value)));
 
-    /* Borders & interactive surfaces */
-    --border_color: #38415E;
+    /* Neutral hairline & WCAG 1.4.11 interactive borders */
+    --border_color: #2A2A2A;
     --border_radius: 5px;
     --border_radius_small: 3px;
     --border_radius_large: 7px;
 
-    --input_bg: #22283B;
-    --input_bg_hover: #283047;
-    --input_bg_focus: #191E2E;
-    --input_border: #6776A3;
-    --input_border_hover: #8896C4;
-    --input_border_focus: #C4B5FD;
+    --input_bg: #242424;
+    --input_bg_hover: #282828;
+    --input_bg_focus: #181818;
+    --input_border: #737373;
+    --input_border_hover: #A3A3A3;
+    --input_border_focus: #F97316;
 
-    --button_bg: #22283B;
-    --button_bg_hover: #2C344D;
-    --button_bg_down: #171C2A;
-    --button_bg_disabled: #181C29;
+    --button_bg: #242424;
+    --button_bg_hover: #282828;
+    --button_bg_down: #181818;
+    --button_bg_disabled: #181818;
 
-    --button_border: #6776A3;
-    --button_border_hover: #8896C4;
-    --button_border_focus: #C4B5FD;
+    --button_border: #737373;
+    --button_border_hover: #A3A3A3;
+    --button_border_focus: #FDBA74;
 
-    --list_item_bg_selected: #6D28D9;
-    --list_item_bg_hover: #2C344D;
+    --list_item_bg_selected: #382112;
+    --list_item_bg_hover: #282828;
 
-    --tab_bg: #181C29;
-    --tab_bg_hover: #252C42;
-    --tab_bg_down: #6D28D9;
-    --tab_bg_disabled: #141824;
+    --tab_bg: #181818;
+    --tab_bg_hover: #282828;
+    --tab_bg_down: #EA580C;
+    --tab_bg_disabled: #121212;
 
-    --tab_border: #6776A3;
-    --tab_border_hover: #8896C4;
-    --tab_border_focus: #C4B5FD;
-    --tab_border_selected: #A78BFA;
+    --tab_border: #737373;
+    --tab_border_hover: #A3A3A3;
+    --tab_border_focus: #FDBA74;
+    --tab_border_selected: #FB923C;
 
-    --scrollbar_bg: #111520;
-    --scrollbar_handle: #3F496B;
-    --scrollbar_hover: #5E6B94;
-    --scrollbar_down: #7C3AED;
-    --scrollbar_border: #5E6B94;
+    --scrollbar_bg: #121212;
+    --scrollbar_handle: #333333;
+    --scrollbar_hover: #525252;
+    --scrollbar_down: #F97316;
+    --scrollbar_border: #404040;
 
     /* Qt Palette tokens */
-    --palette_window: #0D1017;
-    --palette_windowText: #F4F6FB;
-    --palette_base: #141824;
-    --palette_light: #5E6B94;
-    --palette_mid: #1B2133;
-    --palette_dark: #0D1017;
-    --palette_highlight: #6D28D9;
-    --palette_highlightedText: #FFFFFF;
-    --palette_text: #F4F6FB;
-    --palette_link: #C4B5FD;
-    --palette_linkVisited: #A78BFA;
-    --palette_button: #22283B;
-    --palette_buttonText: #F4F6FB;
-    --palette_text_active: #F4F6FB;
-    --palette_text_disabled: #8B97B8;
-    --palette_text_inactive: #E2E7F4;
+    --palette_window: #000000;
+    --palette_windowText: #FFFFFF;
+    --palette_base: #121212;
+    --palette_light: #737373;
+    --palette_mid: #181818;
+    --palette_dark: #000000;
+    --palette_highlight: #F97316;
+    --palette_highlightedText: #000000;
+    --palette_text: #FFFFFF;
+    --palette_link: #FB923C;
+    --palette_linkVisited: #FDBA74;
+    --palette_button: #242424;
+    --palette_buttonText: #FFFFFF;
+    --palette_text_active: #FFFFFF;
+    --palette_text_disabled: #8A8A8A;
+    --palette_text_inactive: #E5E5E5;
 }
 
 /* ========================================================================= *
@@ -201,16 +217,16 @@ QWidget {
     font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', '.AppleSystemUIFont', 'Noto Sans', sans-serif;
     color: var(--text);
     selection-background-color: var(--primary);
-    selection-color: var(--text_light);
+    selection-color: var(--text_on_accent);
 }
 
 QWidget:disabled {
     color: var(--text_disabled);
 }
 
-/* Semantic status text (all WCAG AA >= 6.5:1 on studio surfaces) */
+/* Semantic status text (all WCAG AA >= 6.5:1 on neutral dark surfaces) */
 .text-bright {
-    color: var(--purple1);
+    color: var(--orange1);
 }
 
 .text-muted {
@@ -264,13 +280,13 @@ QMenuBar::item {
 QMenuBar::item:selected,
 QMenuBar::item:pressed {
     background-color: var(--primary);
-    color: var(--text_light);
+    color: var(--text_on_accent);
 }
 
 QMenu,
 QMenu > QMenu {
-    background-color: #181D2C;
-    border: 1px solid #525E86;
+    background-color: #181818;
+    border: 1px solid #333333;
     border-radius: 6px;
     padding: 5px;
 }
@@ -283,10 +299,11 @@ QMenu::item {
 }
 
 QMenu::item:selected,
-QMenu::item:selected:hover {
+QMenu::item:selected:hover,
+QMenu > QWidget:selected {
     background-color: var(--primary);
-    border-color: var(--purple2);
-    color: var(--text_light);
+    border-color: var(--orange2);
+    color: var(--text_on_accent);
 }
 
 QMenu::separator {
@@ -296,14 +313,14 @@ QMenu::separator {
 }
 
 QToolTip {
-    background-color: #1C2235;
+    background-color: #242424;
     color: var(--text);
-    border: 1px solid #7584B5;
+    border: 1px solid #737373;
     border-radius: 4px;
     padding: 5px 9px;
 }
 
-/* Docks — crisp tonal hierarchy between shell, header, and body */
+/* Docks — crisp Spotify neutral tonal hierarchy (#000000 shell -> #181818 header -> #121212 body) */
 QDockWidget {
     font-size: var(--font_small);
     font-weight: 600;
@@ -314,7 +331,7 @@ QDockWidget::title {
     text-align: left;
     background-color: var(--dock_header_bg);
     border: 1px solid var(--border_subtle);
-    border-bottom: 1px solid #2A314A;
+    border-bottom: 1px solid #2A2A2A;
     padding: 6px 10px;
     border-top-left-radius: var(--border_radius);
     border-top-right-radius: var(--border_radius);
@@ -328,7 +345,7 @@ OBSDock > QWidget {
     border-bottom-right-radius: var(--border_radius);
 }
 
-/* Framed broadcast preview stage (eliminates unframed black void) */
+/* Framed pure-black broadcast preview stage */
 OBSQTDisplay {
     qproperty-displayBackgroundColor: var(--bg_preview);
     border: 1px solid var(--border_subtle);
@@ -448,7 +465,7 @@ OBSQTDisplay {
  * ========================================================================= */
 
 OBSDock QToolBar {
-    background-color: #111521;
+    background-color: #181818;
     border-top: 1px solid var(--border_subtle);
     padding: 3px 4px;
     margin: 0px;
@@ -490,7 +507,7 @@ OBSDock QToolBar QToolButton:disabled {
     border-color: transparent;
 }
 
-/* Unified Scene Transitions action row (+ / trash / properties aligned!) */
+/* Unified Scene Transitions action row (+ / trash / properties aligned) */
 #transitionsFrame {
     padding: 8px;
 }
@@ -531,12 +548,12 @@ OBSDock QToolBar QToolButton:disabled {
 #transitionProps:disabled,
 .btn-tool:disabled {
     background-color: var(--button_bg_disabled);
-    border: 1px solid #2A314A;
+    border: 1px solid #333333;
     color: var(--text_disabled);
 }
 
 /* ========================================================================= *
- * SIGNATURE MOVE: Broadcast Tally Controls Deck                             *
+ * Broadcast Tally Controls Deck (PWDS Strike Orange Primary CTA)            *
  * ========================================================================= */
 
 #controlsFrame {
@@ -552,25 +569,27 @@ OBSDock QToolBar QToolButton:disabled {
     border-radius: 5px;
 }
 
-/* 1. Primary Broadcast CTA — Start Streaming (Strike Violet authority) */
+/* 1. Primary Broadcast CTA — Start Streaming (PWDS Strike Orange + #000000 AAA text) */
 #streamButton,
 #broadcastButton {
     background-color: var(--primary);
-    color: var(--text_light);
-    border: 1px solid var(--purple2);
+    color: var(--text_on_accent);
+    border: 1px solid var(--orange2);
+    font-weight: 700;
 }
 
 #streamButton:hover,
 #broadcastButton:hover {
     background-color: var(--primary_light);
-    border-color: var(--purple1);
-    color: var(--text_light);
+    border-color: var(--orange1);
+    color: var(--text_on_accent);
 }
 
 #streamButton:pressed,
 #broadcastButton:pressed {
     background-color: var(--primary_dark);
-    border-color: var(--purple1);
+    border-color: var(--orange1);
+    color: var(--text_on_accent);
 }
 
 #streamButton:focus,
@@ -578,7 +597,7 @@ OBSDock QToolBar QToolButton:disabled {
     border: 2px solid #FFFFFF;
 }
 
-/* 2. Record Control — Crimson-tinted broadcast deck button (distinct from Settings!) */
+/* 2. Record Control — Crimson-accented broadcast deck button (distinct from Settings) */
 #recordButton {
     background-color: var(--rec_idle_bg);
     color: var(--text);
@@ -600,15 +619,15 @@ OBSDock QToolBar QToolButton:disabled {
     border: 2px solid var(--focus_ring);
 }
 
-/* 3. Studio Mode — Workflow Toggle */
+/* 3. Studio Mode — Neutral Charcoal Workflow Toggle */
 #modeSwitch {
-    background-color: #1D2438;
+    background-color: #242424;
     color: var(--text);
     border: 1px solid var(--button_border);
 }
 
 #modeSwitch:hover {
-    background-color: #28324D;
+    background-color: #282828;
     border-color: var(--grey1);
 }
 
@@ -616,7 +635,7 @@ OBSDock QToolBar QToolButton:disabled {
     border: 2px solid var(--focus_ring);
 }
 
-/* 4. Settings — Subordinate utility action */
+/* 4. Settings — Subordinate neutral utility action */
 #settingsButton {
     background-color: var(--utility_btn_bg);
     color: var(--white2);
@@ -634,7 +653,7 @@ OBSDock QToolBar QToolButton:disabled {
     border: 2px solid var(--focus_ring);
 }
 
-/* LIVE TALLY ACTIVE STATES (Unmistakable semantic colors) */
+/* LIVE TALLY ACTIVE STATES (Unmistakable broadcast semantic colors) */
 #streamButton:!hover:!pressed.state-active,
 #recordButton:!hover:!pressed.state-active,
 #broadcastButton:!hover:!pressed.state-active {
@@ -656,6 +675,7 @@ OBSDock QToolBar QToolButton:disabled {
 #broadcastButton:pressed.state-active {
     background-color: var(--tally_live_down);
     border: 1px solid var(--tally_live_border);
+    color: var(--text_light);
 }
 
 #streamButton:focus.state-active,
@@ -664,26 +684,26 @@ OBSDock QToolBar QToolButton:disabled {
     border: 2px solid #FFFFFF;
 }
 
-/* Studio Mode & Pause Recording Active — Broadcast Amber */
+/* Studio Mode & Pause Recording Active — Broadcast Gold (#000000 AAA text) */
 #modeSwitch:!hover:!pressed.state-active,
 #pauseRecordButton:!hover:!pressed.state-active {
     background-color: var(--studio_active_bg);
     border: 1px solid var(--studio_active_border);
-    color: var(--text_light);
+    color: var(--text_on_accent);
 }
 
 #modeSwitch:hover:!pressed.state-active,
 #pauseRecordButton:hover:!pressed.state-active {
     background-color: var(--studio_active_hover);
     border: 1px solid #FFFFFF;
-    color: var(--text_light);
+    color: var(--text_on_accent);
 }
 
 #modeSwitch:pressed.state-active,
 #pauseRecordButton:pressed.state-active {
     background-color: var(--studio_active_down);
     border: 1px solid var(--studio_active_border);
-    color: var(--text_light);
+    color: var(--text_on_accent);
 }
 
 #modeSwitch:focus.state-active,
@@ -724,6 +744,36 @@ OBSDock QToolBar QToolButton:disabled {
  * Buttons, Inputs, Tabs, Lists & Universal 2px Keyboard Focus Rings         *
  * ========================================================================= */
 
+.bg-primary {
+    background-color: var(--primary);
+    color: var(--text_on_accent);
+}
+
+.button-primary {
+    background-color: var(--primary);
+    border: 1px solid var(--orange2);
+    color: var(--text_on_accent);
+    font-weight: 600;
+}
+
+.button-primary:hover {
+    background-color: var(--primary_light);
+    border: 1px solid var(--orange1);
+    color: var(--text_on_accent);
+}
+
+.button-primary:pressed {
+    background-color: var(--primary_dark);
+    border: 1px solid var(--orange1);
+    color: var(--text_on_accent);
+}
+
+.button-primary:focus {
+    background-color: var(--primary);
+    border: 2px solid #FFFFFF;
+    color: var(--text_on_accent);
+}
+
 QPushButton {
     background-color: var(--button_bg);
     color: var(--text);
@@ -745,17 +795,25 @@ QPushButton:focus {
 
 QPushButton:checked {
     background-color: var(--primary);
-    border-color: var(--purple2);
-    color: var(--text_light);
+    border-color: var(--orange2);
+    color: var(--text_on_accent);
+    font-weight: 600;
+}
+
+QPushButton:checked:hover {
+    background-color: var(--primary_light);
+    border-color: var(--orange1);
+    color: var(--text_on_accent);
 }
 
 QPushButton:checked:focus {
     border: 2px solid #FFFFFF;
+    color: var(--text_on_accent);
 }
 
 QPushButton:disabled {
     background-color: var(--button_bg_disabled);
-    border-color: #2B334D;
+    border-color: #333333;
     color: var(--text_disabled);
 }
 
@@ -774,6 +832,28 @@ QToolButton:hover {
 QToolButton:focus {
     background-color: var(--button_bg_hover);
     border: 2px solid var(--focus_ring);
+}
+
+/* Checked icon tool buttons use subtle orange matte fill so white SVG icons stay >= 15:1 */
+QToolButton:checked,
+.btn-tool:checked {
+    background-color: var(--orange_selection_bg);
+    border: 1px solid var(--primary);
+    color: var(--text_light);
+}
+
+QToolButton:checked:hover,
+.btn-tool:checked:hover {
+    background-color: var(--orange_selection_hover);
+    border: 1px solid var(--primary_light);
+    color: var(--text_light);
+}
+
+QToolButton:checked:focus,
+.btn-tool:checked:focus {
+    background-color: var(--orange_selection_bg);
+    border: 2px solid var(--focus_ring);
+    color: var(--text_light);
 }
 
 QComboBox,
@@ -812,8 +892,8 @@ QDoubleSpinBox:focus {
 }
 
 QComboBox QAbstractItemView {
-    background-color: #181D2C;
-    border: 1px solid #6776A3;
+    background-color: #181818;
+    border: 1px solid #333333;
     border-radius: 5px;
     padding: 4px;
 }
@@ -824,9 +904,12 @@ QComboBox QAbstractItemView::item:hover {
 }
 
 QComboBox QAbstractItemView::item:selected,
-QComboBox QAbstractItemView::item:selected:hover {
+QComboBox QAbstractItemView::item:selected:hover,
+idian--Row QComboBox QAbstractItemView.hover::item,
+idian--Row QComboBox QAbstractItemView::item:selected,
+idian--Row QComboBox QAbstractItemView::item:selected:hover {
     background-color: var(--primary);
-    color: var(--text_light);
+    color: var(--text_on_accent);
 }
 
 QListWidget,
@@ -843,25 +926,39 @@ QTreeView:focus {
     border: 2px solid var(--focus_ring);
 }
 
+/* Subtle Strike Orange selection fill + crisp #F97316 border keeps white source/settings icons 15:1 legible */
 QListWidget::item:selected,
-QListView::item:selected {
-    background-color: var(--primary);
-    border: 1px solid var(--purple2);
+QListView::item:selected,
+.list-grid SceneTree::item:selected,
+.list-grid SceneTree::item:checked,
+#ytEventList .row-selected,
+SourceSelectButton:checked,
+SourceSelectButton QPushButton:checked {
+    background-color: var(--orange_selection_bg);
+    border: 1px solid var(--primary);
     color: var(--text_light);
 }
 
 QListWidget::item:selected:hover,
-QListView::item:selected:hover {
-    background-color: var(--primary_light);
-    border: 1px solid var(--purple1);
+QListView::item:selected:hover,
+.list-grid SceneTree::item:selected:hover,
+.list-grid SceneTree::item:checked:hover,
+#ytEventList .row-selected:hover,
+SourceSelectButton:checked:hover,
+SourceSelectButton QPushButton:checked:hover {
+    background-color: var(--orange_selection_hover);
+    border: 1px solid var(--primary_light);
     color: var(--text_light);
 }
 
 QListWidget::item:focus,
 QListView::item:focus,
 QListWidget::item:selected:focus,
-QListView::item:selected:focus {
+QListView::item:selected:focus,
+SourceSelectButton:checked:focus,
+SourceSelectButton QPushButton:checked:focus {
     border: 2px solid var(--focus_ring);
+    color: var(--text_light);
 }
 
 QTabBar::tab {
@@ -873,8 +970,14 @@ QTabBar::tab {
 
 QTabBar::tab:selected {
     background-color: var(--primary);
-    color: var(--text_light);
-    border: 1px solid var(--purple2);
+    color: var(--text_on_accent);
+    border: 1px solid var(--orange2);
+    font-weight: 600;
+}
+
+QTabBar::tab:pressed {
+    background-color: var(--primary_dark);
+    color: var(--text_on_accent);
 }
 
 QTabBar::tab:focus {
@@ -901,27 +1004,59 @@ VolumeMeter {
     background-color: var(--bg_base);
 }
 
+VolumeControl .mixer-category {
+    background-color: var(--orange_selection_bg);
+    color: var(--orange1);
+    font-weight: 700;
+}
+
+VolumeControl.volume-pinned .mixer-category {
+    background-color: var(--primary);
+    color: var(--text_on_accent);
+    font-weight: 700;
+}
+
+VolumeControl.volume-hidden .mixer-category {
+    background-color: #242424;
+    color: var(--text_muted);
+}
+
+VolumeControl.volume-unassigned .mixer-category {
+    background-color: var(--yellow6);
+    color: var(--yellow1);
+}
+
+VolumeControl.volume-inactive .mixer-category {
+    background-color: #181818;
+    color: var(--text_muted);
+}
+
+VolumeControl.volume-preview .mixer-category {
+    background-color: var(--aux_active_bg);
+    color: var(--text_light);
+}
+
 VolumeMeter {
     color: var(--white4);
     font-size: 8pt;
     font-weight: 600;
 
-    qproperty-backgroundNominalColor: #143A28;
-    qproperty-backgroundWarningColor: #4A3210;
-    qproperty-backgroundErrorColor: #4A1620;
+    qproperty-backgroundNominalColor: #143624;
+    qproperty-backgroundWarningColor: #422D0D;
+    qproperty-backgroundErrorColor: #45161A;
     qproperty-foregroundNominalColor: #22C55E;
     qproperty-foregroundWarningColor: #F59E0B;
     qproperty-foregroundErrorColor: #EF4444;
-    qproperty-magnitudeColor: #06080D;
-    qproperty-majorTickColor: #C7D2EC;
-    qproperty-minorTickColor: #6B789C;
+    qproperty-magnitudeColor: #000000;
+    qproperty-majorTickColor: #CCCCCC;
+    qproperty-minorTickColor: #727272;
 
-    qproperty-backgroundNominalColorDisabled: #262C3F;
-    qproperty-backgroundWarningColorDisabled: #30374E;
-    qproperty-backgroundErrorColorDisabled: #222738;
-    qproperty-foregroundNominalColorDisabled: #8B97B8;
-    qproperty-foregroundWarningColorDisabled: #AAB5D0;
-    qproperty-foregroundErrorColorDisabled: #CBD4EA;
+    qproperty-backgroundNominalColorDisabled: #242424;
+    qproperty-backgroundWarningColorDisabled: #282828;
+    qproperty-backgroundErrorColorDisabled: #181818;
+    qproperty-foregroundNominalColorDisabled: #8A8A8A;
+    qproperty-foregroundWarningColorDisabled: #B3B3B3;
+    qproperty-foregroundErrorColorDisabled: #CCCCCC;
 }
 
 VolumeControl #volLabel {
@@ -942,13 +1077,13 @@ VolumeName:focus {
 
 .btn-mute.checked {
     color: var(--red2);
-    background-color: #361621;
+    background-color: #36161B;
     border: 1px solid var(--red3);
 }
 
 .btn-mute.checked:hover {
     color: var(--red1);
-    background-color: #4A1A28;
+    background-color: #4A1B22;
     border: 1px solid var(--red1);
 }
 
@@ -981,24 +1116,24 @@ VolumeName:focus {
 }
 
 QSlider::groove {
-    background-color: #2A314A;
+    background-color: #2A2A2A;
     border-radius: 3px;
 }
 
 QSlider::sub-page:horizontal,
 QSlider::add-page:vertical {
-    background-color: var(--primary_light);
+    background-color: var(--primary);
     border-radius: 3px;
 }
 
 QSlider::handle {
-    background-color: #F4F6FB;
-    border: 1px solid #6D28D9;
+    background-color: #FFFFFF;
+    border: 1px solid #F97316;
     border-radius: 4px;
 }
 
 QSlider::handle:hover {
-    background-color: var(--purple1);
+    background-color: var(--orange1);
 }
 
 QSlider:focus {
@@ -1011,7 +1146,7 @@ QSlider:focus {
  * ========================================================================= */
 
 OBSBasicStatusBar {
-    background-color: #111521;
+    background-color: #121212;
     border-top: 1px solid var(--border_subtle);
     min-height: 28px;
 }
@@ -1036,8 +1171,16 @@ StatusBarWidget QLabel:disabled {
  * ========================================================================= */
 
 idian--Row {
-    background-color: #1A2031;
+    background-color: #181818;
     border: 1px solid var(--border_subtle);
+}
+
+idian--ToggleSwitch {
+    qproperty-background: #333333;
+    qproperty-background_hover: #404040;
+    qproperty-background_checked: var(--primary);
+    qproperty-background_checked_hover: var(--primary_light);
+    qproperty-handleColor: #FFFFFF;
 }
 
 idian--RowList .description {
