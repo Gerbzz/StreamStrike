@@ -352,6 +352,10 @@ OBSQTDisplay {
     border-radius: 4px;
 }
 
+OBSQTDisplay:focus {
+    border: 2px solid var(--focus_ring);
+}
+
 #previewContainer {
     background-color: var(--bg_window);
 }
@@ -989,10 +993,22 @@ QRadioButton:focus {
     color: var(--text_light);
 }
 
-QCheckBox:focus::indicator,
-QRadioButton:focus::indicator {
+QCheckBox::indicator:focus,
+QRadioButton::indicator:focus {
     border: 2px solid var(--focus_ring);
     border-radius: 3px;
+}
+
+.checkbox-icon::indicator {
+    border: none;
+}
+
+.checkbox-icon:hover {
+    border: 1px solid var(--button_border_hover);
+}
+
+.checkbox-icon:focus {
+    border: 2px solid var(--focus_ring);
 }
 
 /* ========================================================================= *
@@ -1137,7 +1153,7 @@ QSlider::handle:hover {
 }
 
 QSlider:focus {
-    border: 1px solid var(--focus_ring);
+    border: 2px solid var(--focus_ring);
     border-radius: 4px;
 }
 

@@ -402,7 +402,7 @@
         {
             "path": "frontend/data/locale/en-US.ini",
             "input_sha256": "475995992fde014e6abb52293435c50892726c66d62e0c9857b62779dc8f7cb3",
-            "output_sha256": "3f28ab1540f77d470a4dba394c766a3628930b3ed8fbe2a3d80ba0820fa86590",
+            "output_sha256": "1d0f00dc8ccd574816e206a8a2a8806e945c0db4abf9101b1cd8684269115f2f",
             "edits": [
                 {
                     "before": "CrashHandling.Dialog.Title=\"OBS Studio Crash Detected\"",
@@ -688,6 +688,11 @@
                     "before": "Remux.HelpText=\"Drop files in this window to remux, or select an empty \\\"OBS Recording\\\" cell to browse for a file.\"",
                     "after": "Remux.HelpText=\"Drop files in this window to remux, or select an empty \\\"StreamStrike Recording\\\" cell to browse for a file.\"",
                     "count": 1
+                },
+                {
+                    "before": "Basic.Settings.Stream.WHIPSimulcastInfo=\"Simulcast allows you to encode and send multiple video qualities. <a href='https://obsproject.com/kb/whip-streaming-guide'>Learn More</a>\"",
+                    "after": "Basic.Settings.Stream.WHIPSimulcastInfo=\"Simulcast allows you to encode and send multiple video qualities. <a href='https://gerbzz.github.io/StreamStrike/'>Learn More</a>\"",
+                    "count": 1
                 }
             ]
         },
@@ -823,12 +828,12 @@
         {
             "source": "foundation/branding/themes/PWDS_Dark_Studio.ovt",
             "path": "frontend/data/themes/PWDS_Dark_Studio.ovt",
-            "sha256": "cf12712a28af818a29424e3e3ff048e29b87ce64d9ea4017e25476eb20bfa271"
+            "sha256": "cac58190d34c7e17991ba0782d8dd7f745da3a335f38ff323e4ebe732e327f35"
         },
         {
             "source": "foundation/branding/themes/PWDS_Light_Studio.ovt",
             "path": "frontend/data/themes/PWDS_Light_Studio.ovt",
-            "sha256": "0c547fc0100e1698f11f124f70db234a5d678c85e998f7766ee0ba8634b58094"
+            "sha256": "d0f5a70398b3b5458d99dd751d48ec862d3644f9e55c533e000905428e1d3016"
         }
     ]
 }

@@ -64,6 +64,8 @@ SRCCOPY = 0x00CC0020
 BI_RGB = 0
 DIB_RGB_COLORS = 0
 DWMWA_EXTENDED_FRAME_BOUNDS = 9
+PW_RENDERFULLCONTENT = 2
+ASFW_ANY = 0xFFFFFFFF
 HWND_TOPMOST = -1
 HWND_NOTOPMOST = -2
 SWP_NOMOVE = 0x0002
@@ -82,6 +84,16 @@ VK_DOWN = 0x28
 
 user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT]
 user32.SetWindowPos.restype = wintypes.BOOL
+user32.PrintWindow.argtypes = [wintypes.HWND, wintypes.HDC, wintypes.UINT]
+user32.PrintWindow.restype = wintypes.BOOL
+user32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+user32.AttachThreadInput.restype = wintypes.BOOL
+user32.AllowSetForegroundWindow.argtypes = [wintypes.DWORD]
+user32.AllowSetForegroundWindow.restype = wintypes.BOOL
+user32.GetForegroundWindow.restype = wintypes.HWND
+user32.IsIconic.argtypes = [wintypes.HWND]
+user32.IsIconic.restype = wintypes.BOOL
+kernel32.GetCurrentThreadId.restype = wintypes.DWORD
 
 
 class RECT(ctypes.Structure):
@@ -265,12 +277,72 @@ def get_visible_window_rect(hwnd: int, *, min_w: int = 240, min_h: int = 160) ->
     return rect
 
 
+def force_focus_window(hwnd: int, *, topmost: bool = True) -> None:
+    """Deterministically bring a StreamStrike window to the foreground even when another app has focus."""
+    if user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, SW_RESTORE)
+    fg_hwnd = user32.GetForegroundWindow()
+    cur_tid = kernel32.GetCurrentThreadId()
+    fg_tid = user32.GetWindowThreadProcessId(fg_hwnd, None) if fg_hwnd else 0
+    tgt_tid = user32.GetWindowThreadProcessId(hwnd, None)
+    user32.AllowSetForegroundWindow(ASFW_ANY)
+    attached_fg = bool(fg_tid and fg_tid != cur_tid and user32.AttachThreadInput(cur_tid, fg_tid, True))
+    attached_tgt = bool(
+        tgt_tid and tgt_tid != cur_tid and tgt_tid != fg_tid and user32.AttachThreadInput(cur_tid, tgt_tid, True)
+    )
+    try:
+        if topmost:
+            user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
+        user32.BringWindowToTop(hwnd)
+        user32.SetForegroundWindow(hwnd)
+        user32.SetActiveWindow(hwnd)
+    finally:
+        if attached_tgt:
+            user32.AttachThreadInput(cur_tid, tgt_tid, False)
+        if attached_fg:
+            user32.AttachThreadInput(cur_tid, fg_tid, False)
+
+
+def park_cursor_neutral(hwnd: int) -> None:
+    """Move mouse cursor away from titlebar window buttons so captures never show stray caption hover."""
+    r = get_visible_window_rect(hwnd, min_w=240, min_h=160)
+    user32.SetCursorPos(int(r.left + 8), int(r.bottom - 8))
+
+
 def position_and_focus_window(hwnd: int, width: int = 1440, height: int = 900) -> None:
     user32.ShowWindow(hwnd, SW_RESTORE)
     user32.MoveWindow(hwnd, 60, 40, width, height, True)
-    user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
-    user32.SetForegroundWindow(hwnd)
-    user32.BringWindowToTop(hwnd)
+    force_focus_window(hwnd, topmost=True)
+    park_cursor_neutral(hwnd)
+
+
+def find_visible_popups_for_pid(pid: int, main_hwnd: int, main_rect: RECT) -> list[tuple[int, RECT]]:
+    """Find visible Qt popup menus/overlays belonging to the same StreamStrike process."""
+    found: list[tuple[int, RECT]] = []
+    EnumWindowsProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def callback(hwnd, _lparam):
+        if hwnd == main_hwnd or not user32.IsWindowVisible(hwnd):
+            return True
+        win_pid = wintypes.DWORD(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(win_pid))
+        if win_pid.value != pid:
+            return True
+        r = RECT()
+        user32.GetWindowRect(hwnd, ctypes.byref(r))
+        pw = r.right - r.left
+        ph = r.bottom - r.top
+        if pw < 40 or ph < 24:
+            return True
+        if r.right <= main_rect.left or r.left >= main_rect.right or r.bottom <= main_rect.top or r.top >= main_rect.bottom:
+            return True
+        found.append((hwnd, r))
+        return True
+
+    user32.EnumWindows(EnumWindowsProc(callback), 0)
+    # EnumWindows returns top-to-bottom Z-order; composite bottom-to-top
+    found.reverse()
+    return found
 
 
 def encode_png(width: int, height: int, rgba: bytes) -> bytes:
@@ -286,6 +358,14 @@ def encode_png(width: int, height: int, rgba: bytes) -> bytes:
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b"")
 
 
+def _print_window_to_dc(screen_dc: int, hwnd: int, width: int, height: int) -> tuple[int, int, int, bool]:
+    dc = gdi32.CreateCompatibleDC(screen_dc)
+    bmp = gdi32.CreateCompatibleBitmap(screen_dc, width, height)
+    old_bmp = gdi32.SelectObject(dc, bmp)
+    ok = bool(user32.PrintWindow(hwnd, dc, PW_RENDERFULLCONTENT))
+    return dc, bmp, old_bmp, ok
+
+
 def capture_window_png(
     hwnd: int,
     out_path: Path,
@@ -294,24 +374,69 @@ def capture_window_png(
     min_h: int = 400,
     keep_topmost: bool = False,
     promote_focus: bool = True,
+    composite_pid: int | None = None,
 ) -> tuple[int, int]:
-    """Capture the exact visible DWM frame of the live window (zero shadow bleed, zero occlusion)."""
+    """Capture the exact visible DWM frame via occlusion-resistant PrintWindow(PW_RENDERFULLCONTENT)."""
     if promote_focus:
-        user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
-        user32.SetForegroundWindow(hwnd)
-    time.sleep(0.22)
-    rect = get_visible_window_rect(hwnd, min_w=min_w, min_h=min_h)
-    width = rect.right - rect.left
-    height = rect.bottom - rect.top
-    if width < min_w or height < min_h:
-        raise RuntimeError(f"Window dimensions unexpectedly small: {width}x{height}")
+        force_focus_window(hwnd, topmost=True)
+    elif user32.IsIconic(hwnd):
+        user32.ShowWindow(hwnd, SW_RESTORE)
+    time.sleep(0.24)
+
+    full_rect = RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(full_rect))
+    vis_rect = get_visible_window_rect(hwnd, min_w=min_w, min_h=min_h)
+    fw = full_rect.right - full_rect.left
+    fh = full_rect.bottom - full_rect.top
+    width = vis_rect.right - vis_rect.left
+    height = vis_rect.bottom - vis_rect.top
+    if width < min_w or height < min_h or fw < min_w or fh < min_h:
+        # Recover if the window was transiently minimized or mid-restore after closing a modal dialog
+        user32.ShowWindow(hwnd, SW_RESTORE)
+        if min_w >= 640:
+            user32.MoveWindow(hwnd, 60, 40, 1440, 900, True)
+        force_focus_window(hwnd, topmost=True)
+        time.sleep(0.45)
+        user32.GetWindowRect(hwnd, ctypes.byref(full_rect))
+        vis_rect = get_visible_window_rect(hwnd, min_w=min_w, min_h=min_h)
+        fw = full_rect.right - full_rect.left
+        fh = full_rect.bottom - full_rect.top
+        width = vis_rect.right - vis_rect.left
+        height = vis_rect.bottom - vis_rect.top
+    if width < min_w or height < min_h or fw < min_w or fh < min_h:
+        raise RuntimeError(f"Window dimensions unexpectedly small: vis={width}x{height}, full={fw}x{fh}")
+
+    crop_x = max(0, min(fw - width, vis_rect.left - full_rect.left))
+    crop_y = max(0, min(fh - height, vis_rect.top - full_rect.top))
 
     screen_dc = user32.GetDC(0)
-    mem_dc = gdi32.CreateCompatibleDC(screen_dc)
-    bmp = gdi32.CreateCompatibleBitmap(screen_dc, width, height)
-    old_bmp = gdi32.SelectObject(mem_dc, bmp)
+    full_dc = None
+    full_bmp = None
+    full_old = None
+    out_dc = gdi32.CreateCompatibleDC(screen_dc)
+    out_bmp = gdi32.CreateCompatibleBitmap(screen_dc, width, height)
+    out_old = gdi32.SelectObject(out_dc, out_bmp)
     try:
-        gdi32.BitBlt(mem_dc, 0, 0, width, height, screen_dc, rect.left, rect.top, SRCCOPY)
+        full_dc, full_bmp, full_old, pw_ok = _print_window_to_dc(screen_dc, hwnd, fw, fh)
+        if pw_ok:
+            gdi32.BitBlt(out_dc, 0, 0, width, height, full_dc, crop_x, crop_y, SRCCOPY)
+        else:
+            gdi32.BitBlt(out_dc, 0, 0, width, height, screen_dc, vis_rect.left, vis_rect.top, SRCCOPY)
+
+        if composite_pid is not None:
+            for pop_hwnd, pop_rect in find_visible_popups_for_pid(composite_pid, hwnd, vis_rect):
+                pw = pop_rect.right - pop_rect.left
+                ph = pop_rect.bottom - pop_rect.top
+                pdc, pbmp, pold, pok = _print_window_to_dc(screen_dc, pop_hwnd, pw, ph)
+                try:
+                    if pok:
+                        dx = pop_rect.left - vis_rect.left
+                        dy = pop_rect.top - vis_rect.top
+                        gdi32.BitBlt(out_dc, dx, dy, pw, ph, pdc, 0, 0, SRCCOPY)
+                finally:
+                    gdi32.SelectObject(pdc, pold)
+                    gdi32.DeleteObject(pbmp)
+                    gdi32.DeleteDC(pdc)
 
         bmi = BITMAPINFO()
         bmi.bmiHeader.biSize = ctypes.sizeof(BITMAPINFOHEADER)
@@ -321,7 +446,7 @@ def capture_window_png(
         bmi.bmiHeader.biBitCount = 32
         bmi.bmiHeader.biCompression = BI_RGB
         buf = ctypes.create_string_buffer(width * height * 4)
-        got = gdi32.GetDIBits(mem_dc, bmp, 0, height, buf, ctypes.byref(bmi), DIB_RGB_COLORS)
+        got = gdi32.GetDIBits(out_dc, out_bmp, 0, height, buf, ctypes.byref(bmi), DIB_RGB_COLORS)
         if got == 0:
             raise RuntimeError("GetDIBits failed during screenshot capture")
 
@@ -335,9 +460,13 @@ def capture_window_png(
         out_path.write_bytes(encode_png(width, height, bytes(rgba)))
         return width, height
     finally:
-        gdi32.SelectObject(mem_dc, old_bmp)
-        gdi32.DeleteObject(bmp)
-        gdi32.DeleteDC(mem_dc)
+        if full_dc is not None:
+            gdi32.SelectObject(full_dc, full_old)
+            gdi32.DeleteObject(full_bmp)
+            gdi32.DeleteDC(full_dc)
+        gdi32.SelectObject(out_dc, out_old)
+        gdi32.DeleteObject(out_bmp)
+        gdi32.DeleteDC(out_dc)
         user32.ReleaseDC(0, screen_dc)
         if promote_focus and not keep_topmost:
             user32.SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE)
@@ -653,6 +782,25 @@ def verify_binary_brand_and_pdb_hygiene(bundle_dir: Path) -> dict:
     if leaked:
         raise AssertionError(f"obs64.exe still contains forbidden upstream OBS strings/endpoints: {leaked}")
 
+    # Confirm obs64.exe was rebuilt from neutral StreamStrikeWinTheme.hpp (no stale navy/cool COLORREFs)
+    stale_dark_caption = struct.pack("<I", 0x0017100D)   # RGB(0x0D, 0x10, 0x17)
+    stale_light_caption = struct.pack("<I", 0x00F4ECE8)  # RGB(0xE8, 0xEC, 0xF4)
+    neutral_light_caption = struct.pack("<I", 0x00F2F2F2)  # RGB(0xF2, 0xF2, 0xF2)
+    if stale_dark_caption in raw or stale_light_caption in raw:
+        raise AssertionError(
+            "obs64.exe still contains stale navy/cool DWM titlebar COLORREF constants (#0D1017 / #E8ECF4)"
+        )
+    if neutral_light_caption not in raw:
+        raise AssertionError(
+            "obs64.exe missing updated neutral Light DWM titlebar COLORREF (0x00F2F2F2)"
+        )
+
+    locale_ini = bundle_dir / "data/obs-studio/locale/en-US.ini"
+    if locale_ini.is_file():
+        ini_text = locale_ini.read_text(encoding="utf-8", errors="replace")
+        if "obsproject.com/kb" in ini_text:
+            raise AssertionError("Staged en-US.ini still contains upstream obsproject.com/kb link")
+
     pdbs = [str(p.relative_to(bundle_dir)) for p in bundle_dir.rglob("*.pdb") if p.is_file()]
     if pdbs:
         raise AssertionError(f"Leftover .pdb debug symbol files found in staged bundle ({len(pdbs)}): {pdbs[:5]}")
@@ -708,33 +856,52 @@ def verify_rendered_palette_pixels(png_path: Path, expected_rgb_samples: list[tu
     return counts
 
 
-def verify_titlebar_tone(png_path: Path, *, expect_dark: bool) -> float:
-    """Confirm Windows 11 native titlebar color matches the active Dark or Light Studio theme."""
+def verify_titlebar_tone(png_path: Path, *, expect_dark: bool) -> dict:
+    """Confirm Windows 11 native titlebar color matches pure neutral Dark (#000000) or Light (#F2F2F2)."""
     sys.path.insert(0, str(ROOT / "tools"))
     import verify_obs_capture
 
     w, h, rgba = verify_obs_capture.decode_png(png_path.read_bytes())
     x_start = min(w - 1, max(40, int(w * 0.35)))
     x_end = max(x_start + 10, min(w - 180, int(w * 0.72)))
-    total = 0.0
+    sum_r = 0.0
+    sum_g = 0.0
+    sum_b = 0.0
     n = 0
     for y in range(6, min(24, h)):
         row_off = y * w * 4
         for x in range(x_start, x_end, 2):
             off = row_off + x * 4
-            r, g, b = rgba[off], rgba[off + 1], rgba[off + 2]
-            total += 0.2126 * r + 0.7152 * g + 0.0722 * b
+            sum_r += rgba[off]
+            sum_g += rgba[off + 1]
+            sum_b += rgba[off + 2]
             n += 1
-    mean_luma = total / max(1, n)
-    if expect_dark and mean_luma > 65.0:
+    mean_r = sum_r / max(1, n)
+    mean_g = sum_g / max(1, n)
+    mean_b = sum_b / max(1, n)
+    mean_luma = 0.2126 * mean_r + 0.7152 * mean_g + 0.0722 * mean_b
+    chroma_spread = max(abs(mean_r - mean_g), abs(mean_g - mean_b), abs(mean_r - mean_b))
+
+    if chroma_spread > 3.0:
         raise AssertionError(
-            f"Dark Studio screenshot {png_path.name} rendered a light Windows titlebar (mean luma={mean_luma:.1f}; expected <= 65)"
+            f"Titlebar in {png_path.name} has non-neutral color cast "
+            f"(mean RGB=({mean_r:.1f}, {mean_g:.1f}, {mean_b:.1f}), chroma_spread={chroma_spread:.1f} > 3.0)"
         )
-    if not expect_dark and mean_luma < 175.0:
+    if expect_dark and mean_luma > 18.0:
         raise AssertionError(
-            f"Light Studio screenshot {png_path.name} rendered a dark Windows titlebar (mean luma={mean_luma:.1f}; expected >= 175)"
+            f"Dark Studio screenshot {png_path.name} titlebar too bright for neutral #000000 "
+            f"(mean RGB=({mean_r:.1f}, {mean_g:.1f}, {mean_b:.1f}), luma={mean_luma:.1f}; expected <= 18)"
         )
-    return round(mean_luma, 1)
+    if not expect_dark and not (228.0 <= mean_luma <= 252.0):
+        raise AssertionError(
+            f"Light Studio screenshot {png_path.name} titlebar outside neutral #F2F2F2 range "
+            f"(mean RGB=({mean_r:.1f}, {mean_g:.1f}, {mean_b:.1f}), luma={mean_luma:.1f}; expected 228..252)"
+        )
+    return {
+        "mean_rgb": [round(mean_r, 1), round(mean_g, 1), round(mean_b, 1)],
+        "mean_luma": round(mean_luma, 1),
+        "chroma_spread": round(chroma_spread, 1),
+    }
 
 
 def verify_video_file_with_ffprobe(media_path: Path) -> dict:
@@ -953,8 +1120,8 @@ def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
                     "inputKind": "text_gdiplus_v3",
                     "inputSettings": {
                         "text": "1280x720 @ 30 FPS  |  Rust #![no_std] Audio Faders  |  Isolated StreamStrike Profile",
-                        "font": {"face": "Segoe UI", "size": 24, "style": "Regular", "flags": 0},
-                        "color": 0xFF181818,
+                        "font": {"face": "Segoe UI", "size": 26, "style": "Bold", "flags": 1},
+                        "color": 0xFF000000,
                     },
                     "sceneItemEnabled": True,
                 },
@@ -1057,35 +1224,80 @@ def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
                 results["screenshots"].append({"path": str(p_pop), "size": [w, h], "state": "dark-populated"})
             results["checks"]["scene_source_crud_and_rust_fader_audio"] = "PASS"
 
-            # 6. Keyboard Focus Sweep (Tab traversal verifying visible 2px focus rings)
+            # 6. Keyboard Focus Sweep (Tab traversal verifying visible 2px #FDBA74 focus rings)
             position_and_focus_window(hwnd, 1440, 900)
             time.sleep(0.35)
-            for _ in range(3):
+            p_focus = (screenshot_dir / "streamstrike-dark-studio-focus.png") if screenshot_dir else (tmp_root / "dark-focus.png")
+            focus_ring_pixels = 0
+            tabs_pressed = 0
+            for step in range(1, 9):
                 send_vk(VK_TAB, 0.03)
-                time.sleep(0.08)
-            time.sleep(0.35)
+                tabs_pressed = step
+                time.sleep(0.18)
+                # Land on a prominent control after multiple Tab steps (skip initial zoom-out button)
+                if step >= 2:
+                    w, h = capture_window_png(hwnd, p_focus, keep_topmost=True, promote_focus=False)
+                    # Count visible 2px #FDBA74 focus-ring pixels in the control/toolbar/dock regions (y >= 420, excluding zoom-out box x < 332 & y < 485)
+                    sys.path.insert(0, str(ROOT / "tools"))
+                    import verify_obs_capture
+                    fw, fh, frgba = verify_obs_capture.decode_png(p_focus.read_bytes())
+                    ring_hits = 0
+                    for fy in range(420, min(fh, 860)):
+                        fro = fy * fw * 4
+                        for fx in range(16, fw - 16):
+                            if fx < 336 and fy < 486:
+                                continue
+                            fo = fro + fx * 4
+                            if (
+                                abs(frgba[fo] - 0xFD) <= 6
+                                and abs(frgba[fo + 1] - 0xBA) <= 6
+                                and abs(frgba[fo + 2] - 0x74) <= 6
+                            ):
+                                ring_hits += 1
+                    focus_ring_pixels = ring_hits
+                    if ring_hits >= 220:
+                        break
+            assert focus_ring_pixels >= 220, (
+                f"Keyboard Tab sweep did not render a visible 2px #FDBA74 focus ring after {tabs_pressed} tabs "
+                f"(matched {focus_ring_pixels} pixels)"
+            )
             if screenshot_dir:
-                p_focus = screenshot_dir / "streamstrike-dark-studio-focus.png"
-                w, h = capture_window_png(hwnd, p_focus)
                 results["screenshots"].append({"path": str(p_focus), "size": [w, h], "state": "dark-keyboard-focus"})
             send_vk(VK_ESCAPE, 0.03)
-            results["checks"]["keyboard_focus_sweep"] = "PASS"
+            results["checks"]["keyboard_focus_sweep"] = {
+                "status": "PASS",
+                "tabs_pressed": tabs_pressed,
+                "focus_ring_pixels": focus_ring_pixels,
+            }
 
             # 7. Brand-safe Help Menu, About StreamStrike dialog, and Settings dialog verification
             position_and_focus_window(hwnd, 1440, 900)
-            time.sleep(0.3)
+            time.sleep(0.35)
+            vis_main = get_visible_window_rect(hwnd, min_w=640, min_h=400)
             send_alt_key(ord("H"))
             time.sleep(0.45)
+            help_popups = find_visible_popups_for_pid(obs_pid, hwnd, vis_main)
+            if not help_popups:
+                # Directly click the Help menu item in the top menu bar if Windows ignored synthetic Alt+H
+                click_screen_pos(vis_main.left + 460, vis_main.top + 47)
+                time.sleep(0.45)
+                help_popups = find_visible_popups_for_pid(obs_pid, hwnd, vis_main)
+            assert help_popups, "Help menu popup did not open for verification capture"
             p_help = (screenshot_dir / "streamstrike-help-menu.png") if screenshot_dir else (tmp_root / "help-menu.png")
-            w, h = capture_window_png(hwnd, p_help, keep_topmost=True, promote_focus=False)
+            w, h = capture_window_png(hwnd, p_help, keep_topmost=True, promote_focus=False, composite_pid=obs_pid)
             if screenshot_dir:
                 results["screenshots"].append({"path": str(p_help), "size": [w, h], "state": "help-menu"})
 
-            # Open About StreamStrike directly from the open Help menu via mnemonic 'A'
+            # Open About StreamStrike from the open Help menu (mnemonic 'A', or direct click on last item)
             send_vk(ord("A"), 0.05)
-            about_hwnd, about_title = find_dialog_for_pid(obs_pid, hwnd, timeout_s=5.0)
+            about_hwnd, about_title = find_dialog_for_pid(obs_pid, hwnd, timeout_s=2.5)
+            if about_hwnd is None:
+                pop_rect = help_popups[-1][1]
+                click_screen_pos((pop_rect.left + pop_rect.right) // 2, pop_rect.bottom - 20)
+                about_hwnd, about_title = find_dialog_for_pid(obs_pid, hwnd, timeout_s=4.5)
             assert about_hwnd is not None, "About StreamStrike dialog did not open from Help -> About StreamStrike"
             assert "OBS" not in about_title, f"Upstream 'OBS' leaked into About dialog title: {about_title!r}"
+            park_cursor_neutral(about_hwnd)
             time.sleep(0.45)
             p_about = (screenshot_dir / "streamstrike-about-dialog.png") if screenshot_dir else (tmp_root / "about-dialog.png")
             aw, ah = capture_window_png(about_hwnd, p_about, min_w=320, min_h=240)
@@ -1093,21 +1305,33 @@ def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
             if screenshot_dir:
                 results["screenshots"].append({"path": str(p_about), "size": [aw, ah], "state": "about-dialog"})
             user32.PostMessageW(about_hwnd, WM_CLOSE, 0, 0)
-            time.sleep(0.4)
+            time.sleep(0.45)
 
-            # Open Settings via File -> Settings (Alt+F -> S) and navigate to Appearance
+            # Open Settings via File -> Settings (or Controls -> Settings button) and navigate to Appearance
             position_and_focus_window(hwnd, 1440, 900)
-            time.sleep(0.3)
-            send_alt_key(ord("F"))
             time.sleep(0.4)
+            send_alt_key(ord("F"))
+            time.sleep(0.45)
             send_vk(ord("S"), 0.05)
-            settings_hwnd, settings_title = find_dialog_for_pid(obs_pid, hwnd, timeout_s=6.0)
+            settings_hwnd, settings_title = find_dialog_for_pid(obs_pid, hwnd, timeout_s=3.0)
+            if settings_hwnd is None:
+                send_vk(VK_ESCAPE, 0.03)
+                time.sleep(0.25)
+                mrect = get_visible_window_rect(hwnd, min_w=640, min_h=400)
+                # Click Settings button in Controls dock (bottom-right)
+                click_screen_pos(mrect.right - 120, mrect.bottom - 140)
+                settings_hwnd, settings_title = find_dialog_for_pid(obs_pid, hwnd, timeout_s=5.0)
             assert settings_hwnd is not None, "Settings dialog did not open from File -> Settings"
             assert "OBS" not in settings_title, f"Upstream 'OBS' leaked into Settings title: {settings_title!r}"
             time.sleep(0.5)
-            # Click Appearance tab (second row in Settings sidebar) so PWDS Dark/Light Studio selector is visible
+            # Select Appearance tab (second row in Settings sidebar) deterministically via General click + Down arrow
+            force_focus_window(settings_hwnd, topmost=True)
+            time.sleep(0.25)
             srect = get_visible_window_rect(settings_hwnd, min_w=400, min_h=300)
-            click_screen_pos(srect.left + 88, srect.top + 96)
+            click_screen_pos(srect.left + 88, srect.top + 65)
+            time.sleep(0.2)
+            send_vk(VK_DOWN, 0.04)
+            park_cursor_neutral(settings_hwnd)
             time.sleep(0.45)
             p_settings = (screenshot_dir / "streamstrike-settings-dialog.png") if screenshot_dir else (tmp_root / "settings-dialog.png")
             sw, sh = capture_window_png(settings_hwnd, p_settings, min_w=400, min_h=300)
@@ -1125,6 +1349,7 @@ def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
             }
 
             # 8. Studio Mode + Transition Flow
+            position_and_focus_window(hwnd, 1440, 900)
             ws.call("SetStudioModeEnabled", {"studioModeEnabled": True})
             ws.call("SetCurrentPreviewScene", {"sceneName": "BRB Intermission"})
             ws.call("SetCurrentSceneTransitionDuration", {"transitionDuration": 450})
@@ -1149,6 +1374,7 @@ def run_e2e_suite(bundle_dir: Path, screenshot_dir: Path | None) -> dict:
             results["checks"]["studio_mode_and_transition"] = {"status": "PASS", "studio_title": studio_title}
 
             # 9. Bounded Local Recording Round-Trip (3.5s active capture + ffprobe check)
+            position_and_focus_window(hwnd, 1440, 900)
             ws.call("StartRecord")
             time.sleep(3.5)
             rec_status = ws.call("GetRecordStatus")

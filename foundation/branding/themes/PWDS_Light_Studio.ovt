@@ -303,6 +303,10 @@ OBSQTDisplay {
     border-radius: 4px;
 }
 
+OBSQTDisplay:focus {
+    border: 2px solid var(--focus_ring);
+}
+
 #previewXContainer {
     background: transparent;
     border: none;
@@ -661,14 +665,31 @@ QSpinBox:focus,
 QDoubleSpinBox:focus,
 QListWidget:focus,
 QListView:focus,
-QTabBar::tab:focus {
+QTreeView:focus,
+QTabBar::tab:focus,
+VolumeName:focus,
+.btn-mute:focus,
+.btn-monitor:focus,
+QSlider:focus {
     border: 2px solid var(--focus_ring);
 }
 
-QCheckBox:focus::indicator,
-QRadioButton:focus::indicator {
+QCheckBox::indicator:focus,
+QRadioButton::indicator:focus {
     border: 2px solid var(--focus_ring);
     border-radius: 3px;
+}
+
+.checkbox-icon::indicator {
+    border: none;
+}
+
+.checkbox-icon:hover {
+    border: 1px solid var(--button_border_hover);
+}
+
+.checkbox-icon:focus {
+    border: 2px solid var(--focus_ring);
 }
 
 QComboBox QAbstractItemView {
@@ -896,6 +917,14 @@ StatusBarWidget > QFrame {
 StatusBarWidget QLabel {
     color: var(--text);
     font-size: var(--font_small);
+}
+
+idian--Row.keyFocus,
+idian--ToggleSwitch.keyFocus,
+idian--Row QComboBox.keyFocus,
+idian--CheckBox.keyFocus::indicator,
+idian--CheckBox.keyFocus.checked::indicator {
+    border: 2px solid var(--focus_ring);
 }
 
 idian--CheckBox.hover::indicator,

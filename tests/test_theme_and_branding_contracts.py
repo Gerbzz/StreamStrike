@@ -104,8 +104,12 @@ class ThemeAndBrandingContracts(unittest.TestCase):
             "QMenu::item:selected:hover",
             "QComboBox QAbstractItemView::item:selected",
             "QComboBox QAbstractItemView::item:hover",
-            "QCheckBox:focus::indicator",
-            "QRadioButton:focus::indicator",
+            "QCheckBox::indicator:focus",
+            "QRadioButton::indicator:focus",
+            ".checkbox-icon::indicator",
+            ".checkbox-icon:focus",
+            "OBSQTDisplay:focus",
+            "QSlider:focus",
             "#previewXScrollBar",
             "border: none;",
         ]
@@ -116,6 +120,13 @@ class ThemeAndBrandingContracts(unittest.TestCase):
             self.assertNotIn("font-size: 6pt", txt, name)
             self.assertIn("Segoe UI Variable Text", txt, name)
             self.assertIn("Cascadia Mono", txt, name)
+            # Guard against invalid Qt 6 QSS pseudo-state-before-subcontrol ordering (e.g. :focus::indicator)
+            bad_qss = re.findall(r"(?<!:):[A-Za-z0-9_-]+::[A-Za-z0-9_-]+", txt)
+            self.assertEqual(
+                bad_qss,
+                [],
+                f"{name} Studio contains invalid Qt QSS pseudo-state before subcontrol: {bad_qss}",
+            )
             for sel in required_selectors:
                 self.assertIn(sel, txt, f"{name} Studio missing required selector/rule: {sel}")
 
@@ -420,15 +431,17 @@ class ThemeAndBrandingContracts(unittest.TestCase):
         self.assertIn("StreamStrikeWinTheme::applyToAllTopLevel", obs_themes_after)
         self.assertIn("handleUncleanShutdown(false)", obs_app_after)
 
-        # Verify Remux & TwitchAuth locale strings are cleanly branded
+        # Verify Remux, TwitchAuth, and WHIPSimulcastInfo locale strings are cleanly branded
         en_after = "\n".join(e["after"] for e in paths["frontend/data/locale/en-US.ini"]["edits"])
         for expected_key in (
             'Remux.OBSRecording="StreamStrike Recording"',
             'Remux.SelectRecording="Select StreamStrike Recording..."',
             'Remux.HelpText="Drop files in this window to remux, or select an empty \\"StreamStrike Recording\\" cell to browse for a file."',
             'TwitchAuth.TwoFactorFail.Text="StreamStrike was unable to connect',
+            "Basic.Settings.Stream.WHIPSimulcastInfo=",
         ):
             self.assertIn(expected_key, en_after, f"Missing branded locale override: {expected_key}")
+        self.assertNotIn("obsproject.com", en_after, "Upstream obsproject.com URL leaked in en-US.ini overrides")
 
     def test_composed_yami_stylesheets_have_zero_dark_on_dark_contrast_failures(self):
         """Compose full Yami.obt + Yami_Light.ovt + PWDS_*.ovt cascade when base themes are available
@@ -533,6 +546,8 @@ class ThemeAndBrandingContracts(unittest.TestCase):
         css = DOCS_CSS.read_text(encoding="utf-8")
         self.assertIn("#F97316", css.upper())
         self.assertNotIn("#A855F7", css.upper())
+        self.assertNotIn("#07080C", css.upper())
+        self.assertNotIn("#65A7D8", css.upper())
 
 
 if __name__ == "__main__":

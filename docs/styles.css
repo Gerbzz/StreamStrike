@@ -74,7 +74,7 @@ body.nv-body.is-sphere-grabbing {
   z-index: 2000;
   padding: 10px 16px;
   background: var(--nv-accent);
-  color: #07080c;
+  color: #000000;
   font-size: 13px;
   font-weight: 700;
   border-radius: 999px;
@@ -327,7 +327,7 @@ video {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(3, 4, 8, 0.56);
+  background: rgba(0, 0, 0, 0.60);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.3s ease, visibility 0.3s ease;
@@ -453,7 +453,7 @@ video {
 .nv-chapter-item.is-active .nv-chapter-num {
   background: var(--nv-accent);
   border-color: var(--nv-accent);
-  color: #07080c;
+  color: #000000;
 }
 
 .nv-chapter-name {
@@ -578,7 +578,7 @@ video {
 .nv-glass-btn-orange {
   background: var(--nv-accent);
   border-color: var(--nv-accent);
-  color: #07080c;
+  color: #000000;
   font-weight: 700;
 }
 
@@ -1018,7 +1018,7 @@ video {
 }
 
 .nv-film-figure { width: min(100%, 960px, max(660px, 105vh)); }
-.nv-film-vitrine > video { background: #05070c; aspect-ratio: 16 / 9; }
+.nv-film-vitrine > video { background: #000000; aspect-ratio: 16 / 9; }
 .nv-film-figure .nv-caption { text-align: center; font-size: 14px; line-height: 1.65; }
 .nv-film-figure a { display: inline-block; color: var(--nv-accent-hi); text-underline-offset: .18em; }
 .nv-vitrine-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 1120px); gap: 44px; }
@@ -1028,7 +1028,7 @@ video {
 .nv-vitrine-item strong { color: var(--nv-ink); }
 .nv-vitrine-item .nv-cursor-heading { margin: 0 0 4px; font-size: 14px; color: var(--nv-ink); font-weight: 600; }
 kbd { font: 600 .9em var(--nv-sans); white-space: nowrap; color: var(--nv-ink); }
-.nv-vitrine-item .nv-pair-vitrine { --relic-color: #65a7d8; }
+.nv-vitrine-item .nv-pair-vitrine { --relic-color: #f97316; }
 
 .nv-cursor-bar {
   margin-top: 20px;
@@ -1059,7 +1059,7 @@ kbd { font: 600 .9em var(--nv-sans); white-space: nowrap; color: var(--nv-ink); 
 .nv-cursor-chip.is-active {
   background: var(--nv-accent);
   border-color: var(--nv-accent);
-  color: #07080c;
+  color: #000000;
   font-weight: 700;
 }
 
@@ -1083,7 +1083,7 @@ kbd { font: 600 .9em var(--nv-sans); white-space: nowrap; color: var(--nv-ink); 
 
 .nv-chapter-jump-pill {
   border: 1px solid var(--nv-glass-border);
-  background: rgba(12, 15, 22, 0.76);
+  background: rgba(24, 24, 24, 0.84);
   border-radius: 10px;
   padding: 10px 12px;
   text-align: left;
@@ -1122,7 +1122,7 @@ kbd { font: 600 .9em var(--nv-sans); white-space: nowrap; color: var(--nv-ink); 
   text-align: left;
   border: 1px solid var(--nv-glass-border);
   border-radius: 12px;
-  background: rgba(12, 15, 22, 0.74);
+  background: rgba(24, 24, 24, 0.82);
   padding: 12px 16px;
 }
 
@@ -1228,7 +1228,7 @@ kbd { font: 600 .9em var(--nv-sans); white-space: nowrap; color: var(--nv-ink); 
 
 .nv-filter-pill.is-active {
   background: var(--nv-ink);
-  color: #07080c;
+  color: #000000;
   border-color: var(--nv-ink);
   font-weight: 600;
 }
@@ -1390,7 +1390,7 @@ kbd { font: 600 .9em var(--nv-sans); white-space: nowrap; color: var(--nv-ink); 
   justify-content: space-between;
   gap: 12px;
   padding: 10px 14px;
-  background: rgba(5, 7, 11, 0.9);
+  background: rgba(0, 0, 0, 0.9);
   border: 1px solid var(--nv-glass-border);
   border-radius: 10px;
   overflow-x: auto;
@@ -1419,7 +1419,7 @@ kbd { font: 600 .9em var(--nv-sans); white-space: nowrap; color: var(--nv-ink); 
 
 .nv-copy-btn:hover {
   background: var(--nv-accent);
-  color: #07080c;
+  color: #000000;
   border-color: var(--nv-accent);
 }
 
@@ -1527,7 +1527,7 @@ kbd { font: 600 .9em var(--nv-sans); white-space: nowrap; color: var(--nv-ink); 
 }
 
 .nv-modal::backdrop {
-  background: rgba(4, 5, 9, 0.82);
+  background: rgba(0, 0, 0, 0.84);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -1671,7 +1671,7 @@ kbd { font: 600 .9em var(--nv-sans); white-space: nowrap; color: var(--nv-ink); 
 
 .nv-media-tab.is-active {
   background: var(--nv-ink);
-  color: #07080c;
+  color: #000000;
   font-weight: 600;
 }
 
@@ -1804,7 +1804,7 @@ kbd { font: 600 .9em var(--nv-sans); white-space: nowrap; color: var(--nv-ink); 
 .nv-step-btn:hover {
   background: var(--nv-accent);
   border-color: var(--nv-accent);
-  color: #07080c;
+  color: #000000;
 }
 
 .nv-step-counter {
